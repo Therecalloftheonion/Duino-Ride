@@ -1,6 +1,6 @@
 [package]
 name = "arduino-ride"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.95"
 description = "Arduino Ride - a native Rust rewrite of the Arduino IDE 2.x"
@@ -16,6 +16,10 @@ path = "src/lib.rs"
 name = "arduino-ride"
 path = "src/main.rs"
 
+[[bin]]
+name = "arduino-ride-setup"
+path = "src/bin/setup.rs"
+
 [dependencies]
 eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
 serde = { version = "1", features = ["derive"] }
@@ -28,6 +32,9 @@ directories = "6"
 open = "5"
 arboard = { version = "3", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
 
 [profile.dev]
 opt-level = 1

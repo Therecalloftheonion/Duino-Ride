@@ -624,6 +624,18 @@ pub fn write_cli_config(
     user_dir: Option<&Path>,
     additional_urls: &[String],
 ) -> io::Result<()> {
+    write_cli_config_dirs(path, data_dir, user_dir, None, additional_urls)
+}
+
+/// Like [`write_cli_config`], and also syncs `directories.builtin.libraries`
+/// when imported from an existing Arduino IDE installation.
+pub fn write_cli_config_dirs(
+    path: &Path,
+    data_dir: Option<&Path>,
+    user_dir: Option<&Path>,
+    builtin_libraries_dir: Option<&Path>,
+    additional_urls: &[String],
+) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
@@ -647,7 +659,7 @@ pub fn write_cli_config(
         ),
     );
     map.insert("board_manager".into(), serde_yaml::Value::Mapping(bm));
-    if data_dir.is_some() || user_dir.is_some() {
+    if data_dir.is_some() || user_dir.is_some() || builtin_libraries_dir.is_some() {
         let mut dirs = map
             .get("directories")
             .and_then(|v| v.as_mapping())
@@ -664,6 +676,18 @@ pub fn write_cli_config(
                 "user".into(),
                 serde_yaml::Value::String(d.to_string_lossy().into_owned()),
             );
+        }
+        if let Some(d) = builtin_libraries_dir {
+            let mut builtin = dirs
+                .get("builtin")
+                .and_then(|v| v.as_mapping())
+                .cloned()
+                .unwrap_or_default();
+            builtin.insert(
+                "libraries".into(),
+                serde_yaml::Value::String(d.to_string_lossy().into_owned()),
+            );
+            dirs.insert("builtin".into(), serde_yaml::Value::Mapping(builtin));
         }
         map.insert("directories".into(), serde_yaml::Value::Mapping(dirs));
     }

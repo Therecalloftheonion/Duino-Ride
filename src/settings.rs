@@ -31,6 +31,13 @@ pub struct Settings {
     pub cli_path: String,
     /// Arduino CLI configuration file managed by the IDE. Empty = auto.
     pub cli_config_file: String,
+    /// Arduino CLI data directory (`directories.data`). Empty = CLI default.
+    /// Imported from an existing Arduino setup so installed cores are reused.
+    pub cli_data_dir: String,
+    /// Arduino CLI built-in libraries directory (`directories.builtin.libraries`).
+    pub cli_builtin_libraries_dir: String,
+    /// True once the first-run import wizard has been shown or skipped.
+    pub import_prompt_done: bool,
     pub compile_verbose: bool,
     pub compile_warnings: String,
     pub upload_verbose: bool,
@@ -70,6 +77,9 @@ impl Default for Settings {
             sketchbook_dir: default_sketchbook_dir().to_string_lossy().into_owned(),
             cli_path: String::new(),
             cli_config_file: String::new(),
+            cli_data_dir: String::new(),
+            cli_builtin_libraries_dir: String::new(),
+            import_prompt_done: false,
             compile_verbose: false,
             compile_warnings: "None".to_owned(),
             upload_verbose: false,
@@ -110,6 +120,26 @@ impl Settings {
             default_sketchbook_dir()
         } else {
             PathBuf::from(self.sketchbook_dir.trim())
+        }
+    }
+
+    /// Imported Arduino CLI data directory (`directories.data`), if any.
+    pub fn cli_data_path(&self) -> Option<PathBuf> {
+        let v = self.cli_data_dir.trim();
+        if v.is_empty() {
+            None
+        } else {
+            Some(PathBuf::from(v))
+        }
+    }
+
+    /// Imported built-in libraries directory (`directories.builtin.libraries`).
+    pub fn cli_builtin_libraries_path(&self) -> Option<PathBuf> {
+        let v = self.cli_builtin_libraries_dir.trim();
+        if v.is_empty() {
+            None
+        } else {
+            Some(PathBuf::from(v))
         }
     }
 

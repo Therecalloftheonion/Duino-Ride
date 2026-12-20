@@ -172,6 +172,16 @@ impl ArduinoRideApp {
                     }
                 });
                 ui.separator();
+                if item(
+                    ui,
+                    "Import Settings and Libraries from Arduino IDE...",
+                    "",
+                    true,
+                ) {
+                    ui.close();
+                    self.open_setup_dialog();
+                }
+                ui.separator();
                 if item(ui, "Save", "Ctrl+S", has_sketch) {
                     ui.close();
                     let _ = self.save_active(&ctx);

@@ -1,0 +1,3 @@
+d84b9b5eb1ced0c407341afe54fc476d8a5720927b4cb7c17e8ff88286dc9cde  ArduinoRide-Setup.exe
+a72af979666526af97b253ec7e3edd2f7f3ce146af31f765fbe190f2a3083c11  arduino-ride.exe
+eed412337484babeec363fa828ced46d8055feead77a4cc365406098463a84ca  arduino-ride-windows-x64.zip

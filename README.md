@@ -17,7 +17,8 @@ A native **Rust** rewrite of the [Arduino IDE 2.x](https://github.com/arduino/ar
 - **Library Manager**: installed libraries view, debounced CLI search, version picker, install/update/remove, Add `.ZIP` Library, Sketch → Include Library inserts `#include <...>`.
 - **Serial Monitor & Plotter**: both run over the same `arduino-cli monitor` stream. Monitor supports baud rate, line endings, autoscroll, timestamps, clear/copy, and sending lines. Plotter parses whitespace/comma separated numbers and optional `label:value` pairs into multi-channel auto-scaled curves.
 - **Preferences**: light/dark/system theme, interface scale, editor font size, line numbers, sketchbook location, verbose compile/upload, warning level, auto-verify/verify-after-upload, default serial settings, CLI path, Additional Boards Manager URLs. Persisted to `settings.json`.
-- **Quality**: 66 offline unit tests plus real-CLI integration tests (compile success, compiler diagnostics with line numbers, library search, archive, upload failure parsing).
+- **One-click setup + full import from the original Arduino IDE**: `ArduinoRide-Setup.exe` installs the app, bundled CLI, examples, shortcuts and uninstall entry; detects Arduino IDE 2.x and 1.x setups; imports every supported preference, last board/port/programmer, recent sketches, Additional Boards Manager URLs, and reuses the same sketchbook, libraries, built-in libraries, cores and board packages (no copying). Choose **Keep both IDEs** or **Uninstall the original Arduino IDE** (only its application; sketchbook, libraries and cores are never deleted). The same wizard opens automatically on first launch and from **File → Import Settings and Libraries from Arduino IDE...**.
+- **Quality**: 76 offline unit tests plus real-CLI integration tests (compile success, compiler diagnostics with line numbers, library search, archive, upload failure parsing).
 
 The welcome screen in the light theme (recent sketches, bundled examples and quick actions):
 
@@ -35,12 +36,42 @@ The welcome screen in the light theme (recent sketches, bundled examples and qui
 |---|---|
 | ![Serial Monitor](docs/screenshots/serial-monitor.png) | ![Preferences](docs/screenshots/preferences.png) |
 
+## Quick setup and import from Arduino IDE
+
+The easiest install is **[ArduinoRide-Setup.exe](dist/ArduinoRide-Setup.exe)** (self-contained, 53.7 MB). Double-click it, press Enter a few times, and you get:
+
+1. Arduino Ride + bundled `arduino-cli.exe` + bundled examples installed to `%LOCALAPPDATA%\Programs\Arduino Ride`
+2. Desktop and Start Menu shortcuts, plus an **Apps & Features** uninstall entry (the uninstaller removes only Arduino Ride and never touches your sketchbook, libraries or cores)
+3. Everything importable from the original Arduino IDE:
+   - **Preferences** from Arduino IDE 2.x (`settings.json`, JSONC allowed): theme, editor font size, zoom scale, compile verbose, warnings level, upload verbose/verify/auto-verify, sketchbook options, serial baud/autoscroll/timestamps (including `pluggable-monitor-settings.json`)
+   - **Preferences** from Arduino IDE 1.x (`preferences.txt`): sketchbook path, last board (`board`), port, programmer, verification/verbose options, warning level, editor font size, Additional Boards Manager URLs
+   - **Recent sketches** (`recent-sketches.json` / `recentworkspace.json`, `file://` URIs decoded and validated) and the most recent sketch opened automatically
+   - **Additional Boards Manager URLs** and **Arduino CLI directories** (`arduino-cli.yaml` from `.arduinoIDE` or the standard Arduino15 config), including `directories.data`, `directories.user` and `directories.builtin.libraries`
+   - **All libraries and cores in place**: Arduino Ride points its managed `arduino-cli.yaml` at the same sketchbook, user libraries, built-in libraries and `Arduino15` data directory, so every installed core, board package, platform library and user library is immediately available with zero copying
+4. **Your choice after import**:
+   - **Keep both IDEs** — Arduino IDE and Arduino Ride coexist and share the same sketchbook/libraries/cores
+   - **Uninstall the original Arduino IDE** — runs the registered original IDE uninstaller (or removes a portable app folder); imported settings and all user data are kept
+
+The same wizard appears automatically on first launch when an existing Arduino setup is detected, and is always available from **File → Import Settings and Libraries from Arduino IDE...**.
+
+![Arduino Ride setup / import wizard](docs/screenshots/setup-import.png)
+
+Command-line options for `ArduinoRide-Setup.exe`:
+
+```
+ArduinoRide-Setup.exe [--silent] [--install-dir <DIR>] [--import|--no-import]
+                      [--keep-both|--uninstall-original] [--original-ide-path <DIR>]
+                      [--no-shell-integration] [--launch|--no-launch]
+```
+
 ## Download (Windows x64)
 
-Prebuilt from the current release build:
+Prebuilt from the current release build (also attached to [GitHub Releases](https://github.com/Therecalloftheonion/Arduino-ride/releases)):
 
-- **[arduino-ride-windows-x64.zip](dist/arduino-ride-windows-x64.zip)** (24.5 MB) — recommended: `arduino-ride.exe`, bundled `arduino-cli.exe`, bundled examples and docs. Extract and run `arduino-ride.exe`.
-- [arduino-ride.exe](dist/arduino-ride.exe) (12.7 MB) — standalone executable; put `arduino-cli.exe` on `PATH` or next to it, or use the copy in `tools/arduino-cli/`.
+- **[ArduinoRide-Setup.exe](dist/ArduinoRide-Setup.exe)** (53.7 MB) — recommended quick setup: installs, imports from Arduino IDE, optionally uninstalls the original IDE, creates shortcuts. Self-contained (app + CLI + examples embedded).
+- **[arduino-ride-windows-x64.zip](dist/arduino-ride-windows-x64.zip)** (24.6 MB) — portable bundle: `arduino-ride.exe`, `arduino-cli.exe`, bundled examples and docs. Extract and run `arduino-ride.exe`; import is offered on first launch.
+- [arduino-ride.exe](dist/arduino-ride.exe) (13.0 MB) — standalone executable; put `arduino-cli.exe` on `PATH` or next to it, or use the copy in `tools/arduino-cli/`.
+- [SHA256SUMS.txt](dist/SHA256SUMS.txt) — checksums for the three downloads above.
 
 ## Build & run
 
@@ -62,7 +93,7 @@ On Windows the project supports both toolchains:
   cargo build --release
   ```
 
-Run `scripts/integration-test.ps1` to download Arduino CLI into a temp folder, install the `arduino:avr` core there, and run the real-CLI tests.
+Run `scripts/integration-test.ps1` to download Arduino CLI into a temp folder, install the `arduino:avr` core there, and run the real-CLI tests. Run `scripts/package-release.ps1` to rebuild the app, the self-contained `ArduinoRide-Setup.exe`, the portable zip and `SHA256SUMS.txt` in `dist/`.
 
 ### Arduino CLI
 
@@ -113,6 +144,8 @@ src/
   settings.rs          Persistent settings with clamping and defaults
   syntax.rs            Stateful C++/Arduino, JSON and Markdown tokenizer
   format.rs            Safe indent-only Arduino Auto Format
+  migrate.rs           Arduino IDE 1.x/2.x import discovery, JSONC/YAML/URI parsers, uninstall
+  bin/setup.rs         Self-contained ArduinoRide-Setup.exe installer/importer/uninstaller chooser
   app/
     mod.rs             App struct + eframe::App glue
     controller.rs      Startup, background jobs, events, commands, serial, shortcuts, screenshots
@@ -128,11 +161,12 @@ src/
     workspace.rs       Editor tabs, find/replace bar, welcome screen
     editor.rs          Editor widget, line numbers, gutter markers, search highlighting, edit helpers
     bottom.rs          Output, Problems, Serial Monitor, Serial Plotter
-    dialogs.rs         Preferences, Boards & Port dialog, About, Input, Confirm, Unsaved, toasts
+    dialogs.rs         Preferences, Boards & Port, Setup/Import wizard, About, Input, Confirm, Unsaved, toasts
 examples/              15 bundled built-in example sketches (01.Basics … 04.Communication)
+dist/                  ArduinoRide-Setup.exe, arduino-ride-windows-x64.zip, arduino-ride.exe, SHA256SUMS.txt
 assets/fonts/          Open Sans (OFL) and JetBrains Mono (OFL) + license texts
 tools/arduino-cli/     Bundled Windows arduino-cli 1.6.0 + notice
-scripts/               download-cli.ps1, integration-test.ps1, benchmark.ps1
+scripts/               download-cli.ps1, integration-test.ps1, benchmark.ps1, package-release.ps1
 tests/cli_integration.rs
 benchmark-results.json  Raw samples from the latest head-to-head benchmark run
 ```
@@ -152,6 +186,8 @@ All paths can be overridden for portable setups/tests:
 | `ARDUINO_RIDE_DEMO_SERIAL=1` | Developer/demo stream: feeds simulated `temp:…, hum:…` samples to the monitor/plotter when no board is attached |
 | `ARDUINO_RIDE_SCREENSHOT_ON_START=<png>` | Capture the first frame to a PNG and exit (UI smoke tests/docs) |
 | `ARDUINO_RIDE_HIDE_SHOT_TOAST=1` | Do not show the “Screenshot saved” toast after pressing F12 (clean doc captures) |
+| `ARDUINO_IDE_CONFIG_DIR` | Original Arduino IDE 2.x config directory to inspect during import (default `~/.arduinoIDE`) |
+| `ARDUINO_IDE_INSTALL_DIR` | Portable original Arduino IDE folder used for detection/uninstall instead of the registry entry |
 
 ## Performance benchmark
 
@@ -183,7 +219,7 @@ Interpretation and caveats:
 ## Testing
 
 ```powershell
-cargo test                              # 66 unit tests (offline)
+cargo test                              # 76 unit tests (offline, includes 10 migration tests)
 scripts/integration-test.ps1            # + 5 tests against real arduino-cli 1.6.0
 ```
 
@@ -197,6 +233,7 @@ Arduino IDE 2.x is a large Electron/Theia/Monaco application, so this rewrite de
 - The bundled Arduino Language Server / clangd (completion, hover docs, live diagnostics) and Arduino Cloud sketch sync / accounts.
 - Firmware updater, IDE auto-updater, multiple windows/workspaces, plugins/extensions.
 - Physical board testing was not possible in this environment: compile/upload error paths and the serial stream parser/plotter are tested via unit/integration tests and the simulated stream hook.
+- The importer carries over every preference that has an equivalent in Arduino Ride and all user data (sketchbook, libraries, built-in libraries, platform libraries, installed cores/boards, board URLs, recent sketches, CLI directories). Theia-internal workspace storage, keymaps/snippets and Cloud/account sessions have no equivalent and are not imported. Uninstalling the original IDE removes only its application (through its uninstaller) and never the shared Arduino sketchbook, libraries, cores or the `.arduinoIDE` config.
 
 ## License
 

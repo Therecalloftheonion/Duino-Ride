@@ -8,6 +8,7 @@ pub mod app;
 pub mod cli;
 pub mod examples;
 pub mod format;
+pub mod migrate;
 pub mod model;
 pub mod settings;
 pub mod sketches;

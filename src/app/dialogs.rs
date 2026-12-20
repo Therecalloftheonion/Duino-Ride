@@ -8,6 +8,7 @@ use super::state::*;
 use super::theme::{bold, font, semibold, Palette};
 use super::widgets::{icon_button, icon_text_button, ButtonKind, InputKind};
 use super::ArduinoRideApp;
+use crate::migrate::MigrationPlan;
 use crate::model::{Board, BoardsConfig, Port};
 use crate::settings::{Settings, ThemeMode};
 use eframe::egui::{
@@ -27,6 +28,8 @@ enum DialogResult {
     Confirm(ConfirmAction),
     UnsavedSave,
     UnsavedDiscard,
+    ApplySetup(MigrationPlan, bool),
+    SkipSetup,
 }
 
 impl ArduinoRideApp {
@@ -109,6 +112,15 @@ impl ArduinoRideApp {
                         result = Some(r);
                     }
                 }
+                Dialog::Setup {
+                    plan,
+                    keep_both,
+                    error,
+                } => {
+                    if let Some(r) = dialog_setup(ui, &pal, plan, keep_both, error) {
+                        result = Some(r);
+                    }
+                }
             });
 
         let dismissed = modal.should_close() || modal.backdrop_response.clicked();
@@ -154,6 +166,39 @@ impl ArduinoRideApp {
                 };
                 self.perform_action(pending, ctx);
             }
+            Some(DialogResult::ApplySetup(plan, keep_both)) => {
+                self.settings.import_prompt_done = true;
+                match self.apply_import_plan(&plan, ctx) {
+                    Ok(()) => {
+                        let summary = format!(
+                            "{} settings, {} libraries, {} cores, {} sketches{}",
+                            plan.prefs.value_count(),
+                            plan.total_libraries(),
+                            plan.installed_cores,
+                            plan.sketches,
+                            if plan.recent_sketches > 0 {
+                                format!(", {} recent", plan.recent_sketches)
+                            } else {
+                                String::new()
+                            }
+                        );
+                        self.notify_success("Arduino IDE setup imported", Some(summary));
+                        if !keep_both {
+                            if let Some(install) = plan.original_install.clone() {
+                                self.start_uninstall_original(install, ctx);
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        self.notify_error("Import finished with an error", Some(e));
+                    }
+                }
+                self.persist_settings();
+            }
+            Some(DialogResult::SkipSetup) => {
+                self.settings.import_prompt_done = true;
+                self.persist_settings();
+            }
             None => {}
         }
 
@@ -161,6 +206,11 @@ impl ArduinoRideApp {
         // (Esc / backdrop click / window close all count as cancel).
         if keep_open || (!had_result && !dismissed) {
             self.dialog = Some(dialog);
+        } else if !had_result && matches!(&dialog, Dialog::Setup { .. }) {
+            // Dismissing the setup wizard counts as "skip for now" so it does
+            // not reappear on every launch.
+            self.settings.import_prompt_done = true;
+            self.persist_settings();
         }
     }
 
@@ -1450,6 +1500,434 @@ fn dialog_unsaved(ui: &mut Ui, pal: &Palette, name: &str) -> Option<DialogResult
         });
     });
     close
+}
+
+fn dialog_setup(
+    ui: &mut Ui,
+    pal: &Palette,
+    plan: &MigrationPlan,
+    keep_both: &mut bool,
+    error: &Option<String>,
+) -> Option<DialogResult> {
+    ui.set_width(720.0);
+    ui.label(
+        RichText::new("Set up Arduino Ride")
+            .font(bold(20.0))
+            .color(pal.text),
+    );
+    ui.add_space(2.0);
+    ui.label(
+        RichText::new(
+            "Bring over everything from your existing Arduino IDE in one step. Libraries, cores, sketches and board packages are reused in place — nothing is duplicated.",
+        )
+        .font(font(12.5))
+        .color(pal.text_muted),
+    );
+    ui.add_space(9.0);
+
+    if let Some(err) = error {
+        Frame::NONE
+            .fill(pal.error_bg)
+            .corner_radius(CornerRadius::same(6))
+            .inner_margin(Margin::symmetric(10, 7))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new(err).font(font(12.5)).color(pal.error));
+            });
+        ui.add_space(8.0);
+    }
+
+    let has_data = plan.has_original_setup || plan.has_any_data();
+    let mut close_result: Option<DialogResult> = None;
+
+    ScrollArea::vertical()
+        .id_salt("setup-dialog-scroll")
+        .max_height(420.0)
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width() - 6.0);
+
+            if !has_data {
+                Frame::NONE
+                    .fill(pal.info_bg)
+                    .stroke(Stroke::new(1.0, pal.border))
+                    .corner_radius(CornerRadius::same(8))
+                    .inner_margin(Margin::same(14))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(
+                            RichText::new("No existing Arduino IDE setup was found")
+                                .font(semibold(14.0))
+                                .color(pal.text),
+                        );
+                        ui.add_space(3.0);
+                        ui.label(
+                            RichText::new(
+                                "Arduino Ride will use the default Arduino sketchbook and Arduino CLI directories. If you install or run the original Arduino IDE later, you can import everything from File > Import Settings and Libraries from Arduino IDE...",
+                            )
+                            .font(font(12.5))
+                            .color(pal.text_muted),
+                        );
+                    });
+                return;
+            }
+
+            // ---- Sources found -----------------------------------------------
+            ui.label(
+                RichText::new("FOUND ON THIS PC")
+                    .font(semibold(11.5))
+                    .color(pal.text_muted),
+            );
+            ui.add_space(4.0);
+            Frame::NONE
+                .fill(pal.panel_bg)
+                .stroke(Stroke::new(1.0, pal.border))
+                .corner_radius(CornerRadius::same(7))
+                .inner_margin(Margin::symmetric(12, 9))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    if plan.sources.is_empty() {
+                        ui.horizontal(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(15.0, 15.0), Sense::hover());
+                            paint_icon(ui.painter(), r, Icon::Folder, pal.success, 1.9);
+                            ui.label(
+                                RichText::new(
+                                    "Existing Arduino data folders (sketchbook, cores or libraries)",
+                                )
+                                .font(font(12.5))
+                                .color(pal.text),
+                            );
+                        });
+                    }
+                    for source in &plan.sources {
+                        ui.horizontal(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(15.0, 15.0), Sense::hover());
+                            paint_icon(ui.painter(), r, Icon::Success, pal.success, 2.0);
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(source).font(font(12.5)).color(pal.text),
+                                )
+                                .wrap(),
+                            );
+                        });
+                        ui.add_space(1.0);
+                    }
+                    if let Some(install) = &plan.original_install {
+                        ui.horizontal(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(15.0, 15.0), Sense::hover());
+                            paint_icon(ui.painter(), r, Icon::Desktop, pal.success, 1.9);
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(format!(
+                                        "Original IDE application: {}",
+                                        install.describe()
+                                    ))
+                                    .font(font(12.5))
+                                    .color(pal.text),
+                                )
+                                .wrap(),
+                            );
+                        });
+                    }
+                });
+            ui.add_space(9.0);
+
+            // ---- Inventory pills --------------------------------------------
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+                let stats: Vec<(Icon, String)> = vec![
+                    (Icon::Settings, format!("{} settings", plan.prefs.value_count())),
+                    (
+                        Icon::Library,
+                        format!(
+                            "{} libraries{}",
+                            plan.total_libraries(),
+                            if plan.user_libraries > 0 {
+                                format!(" ({} user)", plan.user_libraries)
+                            } else {
+                                String::new()
+                            }
+                        ),
+                    ),
+                    (Icon::Board, format!("{} cores", plan.installed_cores)),
+                    (Icon::Sketch, format!("{} sketches", plan.sketches)),
+                    (Icon::Clock, format!("{} recent", plan.recent_sketches)),
+                    (Icon::External, format!("{} board URLs", plan.board_urls)),
+                ];
+                for (icon, text) in stats {
+                    setup_stat_pill(ui, pal, icon, &text);
+                }
+            });
+            ui.add_space(10.0);
+
+            // ---- Detailed list ----------------------------------------------
+            Frame::NONE
+                .fill(pal.card_bg)
+                .stroke(Stroke::new(1.0, pal.border))
+                .corner_radius(CornerRadius::same(7))
+                .inner_margin(Margin::symmetric(12, 9))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(
+                        RichText::new("Everything that will be imported")
+                            .font(semibold(12.5))
+                            .color(pal.text),
+                    );
+                    ui.add_space(3.0);
+                    let lines: Vec<String> = vec![
+                        "Arduino IDE 1.x and 2.x preferences: theme, font size, zoom, compile/upload verbosity, auto-verify, warnings, sketchbook options".to_owned(),
+                        "Serial Monitor defaults (baud rate, line ending, autoscroll, timestamps)".to_owned(),
+                        "Last selected board, port, programmer and recently opened sketches".to_owned(),
+                        format!(
+                            "Additional Boards Manager URLs: {}",
+                            if plan.board_urls == 0 {
+                                "none".to_owned()
+                            } else {
+                                format!("{}", plan.board_urls)
+                            }
+                        ),
+                        format!(
+                            "Sketchbook and libraries: {}",
+                            plan.user_dir
+                                .as_ref()
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_default()
+                        ),
+                        format!(
+                            "Cores and board packages: {}",
+                            plan.data_dir
+                                .as_ref()
+                                .map(|p| p.display().to_string())
+                                .unwrap_or_default()
+                        ),
+                    ];
+                    for line in lines {
+                        ui.horizontal(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                            paint_icon(ui.painter(), r, Icon::Check, pal.success, 2.0);
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(line).font(font(12.0)).color(pal.text),
+                                )
+                                .wrap(),
+                            );
+                        });
+                    }
+                    ui.add_space(3.0);
+                    ui.label(
+                        RichText::new(
+                            "Arduino Ride uses the same folders as the original IDE, so every sketch, library, core and board package stays available with no copying.",
+                        )
+                        .font(font(11.5))
+                        .color(pal.text_muted),
+                    );
+                });
+        });
+
+    if has_data {
+        // Keep the after-import choice outside the scroll area so both
+        // options are always visible without scrolling.
+        ui.add_space(8.0);
+        ui.label(
+            RichText::new("AFTER IMPORT")
+                .font(semibold(11.5))
+                .color(pal.text_muted),
+        );
+        ui.add_space(4.0);
+        setup_choice_card(
+            ui,
+            pal,
+            keep_both,
+            true,
+            true,
+            Some("Recommended"),
+            "Keep both IDEs",
+            &[
+                "Both Arduino IDE and Arduino Ride stay installed. They share the same sketchbook, libraries, cores and board packages, so projects work in either app.".to_owned(),
+            ],
+        );
+        ui.add_space(5.0);
+        if let Some(install) = &plan.original_install {
+            let detail = if install.portable {
+                format!(
+                    "Removes only the Arduino IDE application folder ({}). Your sketchbook, libraries, cores, board URLs and imported settings are kept.",
+                    install
+                        .install_location
+                        .as_ref()
+                        .map(|p| p.display().to_string())
+                        .unwrap_or_else(|| install.display_name.clone())
+                )
+            } else {
+                format!(
+                    "Runs the original Arduino IDE uninstaller ({}). Your sketchbook, libraries, cores, board URLs and imported settings are kept. The uninstaller may show its own window or ask for administrator permission.",
+                    install.describe()
+                )
+            };
+            setup_choice_card(
+                ui,
+                pal,
+                keep_both,
+                false,
+                true,
+                Some("Removes original app"),
+                "Uninstall the original Arduino IDE after importing",
+                &[detail],
+            );
+        } else {
+            Frame::NONE
+                .fill(pal.panel_bg)
+                .stroke(Stroke::new(1.0, pal.border))
+                .corner_radius(CornerRadius::same(6))
+                .inner_margin(Margin::symmetric(12, 9))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(
+                        RichText::new("Uninstall the original Arduino IDE after importing")
+                            .font(semibold(12.5))
+                            .color(pal.text_muted),
+                    );
+                    ui.label(
+                        RichText::new(
+                            "Not available: no installed Arduino IDE with an uninstaller was found. Only its configuration/data folders were detected, so there is nothing to uninstall - keep both.",
+                        )
+                        .font(font(11.5))
+                        .color(pal.text_muted),
+                    );
+                });
+        }
+    }
+
+    ui.add_space(10.0);
+    ui.separator();
+    ui.add_space(9.0);
+    ui.horizontal(|ui| {
+        if has_data {
+            ui.label(
+                RichText::new("Tip: you can run this import again from File > Import.")
+                    .font(font(11.5))
+                    .color(pal.text_faint),
+            );
+        }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            if has_data {
+                if icon_text_button(
+                    ui,
+                    pal,
+                    Icon::Check,
+                    "Import everything",
+                    ButtonKind::Primary,
+                    true,
+                    0.0,
+                )
+                .clicked()
+                {
+                    close_result = Some(DialogResult::ApplySetup(plan.clone(), *keep_both));
+                }
+                if icon_text_button(
+                    ui,
+                    pal,
+                    Icon::Close,
+                    "Skip for now",
+                    ButtonKind::Outline,
+                    true,
+                    0.0,
+                )
+                .clicked()
+                {
+                    close_result = Some(DialogResult::SkipSetup);
+                }
+            } else if icon_text_button(
+                ui,
+                pal,
+                Icon::Check,
+                "Continue",
+                ButtonKind::Primary,
+                true,
+                0.0,
+            )
+            .clicked()
+            {
+                close_result = Some(DialogResult::SkipSetup);
+            }
+        });
+    });
+    close_result
+}
+
+fn setup_stat_pill(ui: &mut Ui, pal: &Palette, icon: Icon, text: &str) -> () {
+    Frame::NONE
+        .fill(pal.info_bg)
+        .stroke(Stroke::new(1.0, pal.border))
+        .corner_radius(CornerRadius::same(13))
+        .inner_margin(Margin::symmetric(9, 4))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 5.0;
+                let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+                paint_icon(ui.painter(), r, icon, pal.accent, 1.8);
+                ui.label(RichText::new(text).font(semibold(11.5)).color(pal.text));
+            });
+        });
+}
+
+#[allow(clippy::too_many_arguments)]
+fn setup_choice_card(
+    ui: &mut Ui,
+    pal: &Palette,
+    selected_value: &mut bool,
+    this_value: bool,
+    enabled: bool,
+    badge: Option<&str>,
+    title: &str,
+    detail: &[String],
+) {
+    let selected = *selected_value == this_value;
+    let fill = if selected {
+        pal.selected_bg
+    } else {
+        pal.card_bg
+    };
+    let stroke = if selected {
+        Stroke::new(1.5, pal.accent)
+    } else {
+        Stroke::new(1.0, pal.border)
+    };
+    let response = Frame::NONE
+        .fill(fill)
+        .stroke(stroke)
+        .corner_radius(CornerRadius::same(7))
+        .inner_margin(Margin::symmetric(12, 9))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let radio = ui.add_enabled(
+                    enabled,
+                    egui::RadioButton::new(if enabled { selected } else { false }, title),
+                );
+                if let Some(b) = badge {
+                    super::widgets::pill(ui, pal, b, pal.info_bg, pal.accent, 10.5);
+                }
+                if enabled && radio.clicked() {
+                    *selected_value = this_value;
+                }
+            });
+            for line in detail {
+                ui.add(
+                    egui::Label::new(RichText::new(line).font(font(11.5)).color(pal.text_muted))
+                        .wrap(),
+                );
+            }
+        })
+        .response
+        .interact(if enabled {
+            Sense::click()
+        } else {
+            Sense::hover()
+        });
+    if enabled && response.clicked() {
+        *selected_value = this_value;
+    }
 }
 
 fn truncate_str(text: &str, max: usize) -> String {

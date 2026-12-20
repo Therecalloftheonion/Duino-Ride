@@ -7,6 +7,7 @@ use super::theme::Palette;
 use super::ArduinoRideApp;
 use crate::cli::{self, Cli, TextOutput};
 use crate::examples::{self, ExamplesCatalog};
+use crate::migrate;
 use crate::model::*;
 use crate::settings::{self, Settings, ThemeMode};
 use crate::sketches::{self, Sketch, SketchError};
@@ -42,6 +43,7 @@ impl ArduinoRideApp {
         let config_dir = settings::config_dir();
         let _ = fs::create_dir_all(&config_dir);
         let settings_file = config_dir.join("settings.json");
+        let settings_existed = settings_file.is_file();
         let mut settings = Settings::load_or_default(&settings_file);
 
         let unsaved_root = settings::unsaved_sketch_root();
@@ -65,10 +67,11 @@ impl ArduinoRideApp {
             if let Some(parent) = cli_config_file.parent() {
                 let _ = fs::create_dir_all(parent);
             }
-            let _ = cli::write_cli_config(
+            let _ = cli::write_cli_config_dirs(
                 &cli_config_file,
-                None,
+                settings.cli_data_path().as_deref(),
                 Some(&settings.sketchbook_path()),
+                settings.cli_builtin_libraries_path().as_deref(),
                 &settings.additional_urls,
             );
         }
@@ -185,7 +188,149 @@ impl ArduinoRideApp {
         app.refresh_installed_libraries(&cc.egui_ctx);
         app.refresh_examples(&cc.egui_ctx);
         app.update_title(&cc.egui_ctx);
+        if !settings_existed && !app.settings.import_prompt_done {
+            app.maybe_show_first_run_setup(&cc.egui_ctx);
+        }
         app
+    }
+
+    /// Shows the import wizard automatically on first launch when an existing
+    /// Arduino IDE / CLI setup is detected.
+    fn maybe_show_first_run_setup(&mut self, ctx: &Context) {
+        let plan = migrate::discover();
+        if plan.has_original_setup || plan.original_install.is_some() {
+            self.dialog = Some(Dialog::Setup {
+                plan,
+                keep_both: true,
+                error: None,
+            });
+        }
+        let _ = ctx;
+    }
+
+    /// Opens the import wizard manually (File > Import from Arduino IDE...).
+    pub fn open_setup_dialog(&mut self) {
+        let plan = migrate::discover();
+        self.dialog = Some(Dialog::Setup {
+            plan,
+            keep_both: true,
+            error: None,
+        });
+    }
+
+    /// Applies an import plan, rewrites the managed CLI config and refreshes
+    /// all data dependent on directories/cores/libraries.
+    pub fn apply_import_plan(
+        &mut self,
+        plan: &migrate::MigrationPlan,
+        ctx: &Context,
+    ) -> Result<(), String> {
+        let previous_sketchbook = self.settings.sketchbook_dir.clone();
+        let current_is_temp_clean = self
+            .sketch
+            .as_ref()
+            .map(|s| s.is_temporary)
+            .unwrap_or(false)
+            && !self.any_dirty();
+
+        migrate::apply_plan_to_settings(plan, &mut self.settings);
+        self.settings.import_prompt_done = true;
+
+        if !self.external_cli_config {
+            migrate::sync_cli_config(&self.settings, &self.cli_config_file)
+                .map_err(|e| format!("Could not write arduino-cli.yaml: {e}"))?;
+        }
+
+        // Sync serial defaults and board/port selection.
+        self.serial.auto_scroll = self.settings.serial_autoscroll;
+        self.serial.timestamp = self.settings.serial_timestamp;
+        self.serial.baud = self.settings.serial_baud;
+        let board = if self.settings.last_fqbn.trim().is_empty() {
+            None
+        } else {
+            Some(Board {
+                name: if self.settings.last_board_name.trim().is_empty() {
+                    self.settings.last_fqbn.clone()
+                } else {
+                    self.settings.last_board_name.clone()
+                },
+                fqbn: self.settings.last_fqbn.clone(),
+                ..Default::default()
+            })
+        };
+        let port = if self.settings.last_port.trim().is_empty() {
+            None
+        } else {
+            Some(Port {
+                address: self.settings.last_port.clone(),
+                label: self.settings.last_port.clone(),
+                protocol: "serial".to_owned(),
+                protocol_label: "Serial Port".to_owned(),
+                ..Default::default()
+            })
+        };
+        self.boards_config.board = board;
+        self.boards_config.port = port;
+        self.boards_config.options = self.settings.last_board_options.clone();
+        self.board_details.clear();
+        self.details_requested.clear();
+
+        self.apply_theme_now(ctx);
+        self.refresh_tree();
+        self.cores.loaded = false;
+        self.cores.available.clear();
+        self.cores.installed.clear();
+        self.cores.error = None;
+        self.libraries.loaded = false;
+        self.libraries.loading_installed = false;
+        self.libraries.results.clear();
+        self.libraries.last_search_query.clear();
+        self.libraries.search_token += 1;
+        self.libraries.loading_search = false;
+        self.boards_loading = false;
+        self.examples_loaded = false;
+        self.persist_settings();
+
+        self.refresh_installed_libraries(ctx);
+        self.refresh_boards(ctx);
+        self.refresh_examples(ctx);
+        if self.sidebar_open && self.sidebar_view == SidebarView::Boards {
+            self.refresh_cores(ctx);
+        }
+        if !self.libraries.query.trim().is_empty() {
+            let q = self.libraries.query.trim().to_owned();
+            self.trigger_library_search(q, ctx);
+        }
+
+        // On a fresh install (or whenever an untouched untitled sketch is
+        // open), jump straight into the most recent imported sketch.
+        if current_is_temp_clean && !self.settings.last_sketch.trim().is_empty() {
+            let last = self.settings.last_sketch.clone();
+            if let Ok(sketch) = Sketch::load(Path::new(&last)) {
+                self.open_sketch_object(sketch, true);
+            }
+        }
+        if previous_sketchbook != self.settings.sketchbook_dir {
+            self.refresh_tree();
+        }
+        self.update_title(ctx);
+        Ok(())
+    }
+
+    /// Starts uninstalling the original IDE application (never user data).
+    pub fn start_uninstall_original(
+        &mut self,
+        install: migrate::OriginalIdeInstall,
+        ctx: &Context,
+    ) {
+        let toast_id = self.toast_progress(format!("Uninstalling {}...", install.display_name));
+        let tx = self.tx.clone();
+        let ctx2 = ctx.clone();
+        thread::spawn(move || {
+            let result = migrate::uninstall_original_ide(&install, true);
+            let _ = tx.send(AppEvent::UninstallFinished { toast_id, result });
+            ctx2.request_repaint();
+        });
     }
 
     fn detect_cli(&mut self) {
@@ -934,6 +1079,17 @@ impl ArduinoRideApp {
                         self.output.visible = true;
                         self.output.tab = BottomTab::Output;
                         self.notify_error("Failed to archive sketch", Some(e));
+                    }
+                }
+            }
+            AppEvent::UninstallFinished { toast_id, result } => {
+                self.dismiss_toast(toast_id);
+                match result {
+                    Ok(message) => {
+                        self.notify_success("Arduino IDE uninstalled", Some(message));
+                    }
+                    Err(message) => {
+                        self.notify_error("Could not uninstall Arduino IDE", Some(message));
                     }
                 }
             }
@@ -3013,10 +3169,11 @@ impl ArduinoRideApp {
             self.libraries.loaded = false;
         }
         if config_changed && !self.external_cli_config {
-            if let Err(e) = cli::write_cli_config(
+            if let Err(e) = cli::write_cli_config_dirs(
                 &self.cli_config_file,
-                None,
+                self.settings.cli_data_path().as_deref(),
                 Some(&self.settings.sketchbook_path()),
+                self.settings.cli_builtin_libraries_path().as_deref(),
                 &self.settings.additional_urls,
             ) {
                 self.notify_error("Could not update arduino-cli.yaml", Some(e.to_string()));

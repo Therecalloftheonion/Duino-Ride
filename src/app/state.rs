@@ -2,6 +2,7 @@
 
 use crate::cli::CliConfigDump;
 use crate::examples::ExamplesCatalog;
+use crate::migrate::MigrationPlan;
 use crate::model::*;
 use crate::settings::Settings;
 use crate::sketches::Sketch;
@@ -319,6 +320,12 @@ pub enum Dialog {
     Unsaved {
         action: PendingAction,
     },
+    /// First-run / manual import of an existing Arduino IDE setup.
+    Setup {
+        plan: MigrationPlan,
+        keep_both: bool,
+        error: Option<String>,
+    },
 }
 
 impl Dialog {
@@ -330,6 +337,7 @@ impl Dialog {
             Dialog::Input { title, .. } => title,
             Dialog::Confirm { title, .. } => title,
             Dialog::Unsaved { .. } => "Save Changes",
+            Dialog::Setup { .. } => "Set up Arduino Ride",
         }
     }
 }
@@ -375,6 +383,10 @@ pub enum AppEvent {
         archive: PathBuf,
         toast_id: u64,
         result: Result<crate::cli::TextOutput, String>,
+    },
+    UninstallFinished {
+        toast_id: u64,
+        result: Result<String, String>,
     },
     TaskFinished {
         key: String,

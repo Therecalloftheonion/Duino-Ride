@@ -13,6 +13,7 @@ pub enum Icon {
     Upload,
     Bug,
     Terminal,
+    Desktop,
     Folder,
     FolderOpen,
     Board,
@@ -185,6 +186,11 @@ pub fn paint_icon(painter: &Painter, rect: Rect, icon: Icon, color: Color32, wid
                 (15.5, 12.0),
                 (22.0, 12.0),
             ]);
+        }
+        Icon::Desktop => {
+            rrect(3.0, 4.0, 21.0, 16.5, 2.0);
+            seg(12.0, 16.5, 12.0, 20.0);
+            seg(7.5, 20.5, 16.5, 20.5);
         }
         Icon::Monitor | Icon::Terminal => {
             rrect(2.5, 4.5, 21.5, 19.5, 2.0);
