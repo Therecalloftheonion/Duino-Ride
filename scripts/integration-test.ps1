@@ -2,12 +2,24 @@
 # configuration (downloads the CLI and the arduino:avr core on first run).
 param(
     [string]$Version = '1.6.0',
-    [string]$WorkDir = (Join-Path $env:TEMP 'arduino-ride-integration')
+    [string]$WorkDir = (Join-Path $env:TEMP 'arduino-ride-integration'),
+    [string]$CargoToolchain = ''
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $isWindows = $IsWindows -or $env:OS -eq 'Windows_NT'
+$cargoPrefix = @()
+if ($CargoToolchain) {
+    $cargoPrefix = @("+$CargoToolchain")
+} elseif ($isWindows) {
+    # Prefer the MSVC toolchain when installed: the GNU toolchain's raw-dylib
+    # step needs dlltool.exe on PATH and can fail on machines with a crowded PATH.
+    $toolchains = (& rustup toolchain list 2>$null) -join "`n"
+    if ($toolchains -match 'stable-x86_64-pc-windows-msvc') {
+        $cargoPrefix = @('+stable-x86_64-pc-windows-msvc')
+    }
+}
 $exeName = if ($isWindows) { 'arduino-cli.exe' } else { 'arduino-cli' }
 
 $cfgDir = Join-Path $WorkDir 'cfg'
@@ -48,7 +60,7 @@ $env:ARDUINO_RIDE_TEST_CONFIG_DIR = $cfgDir
 
 Push-Location $root
 try {
-    cargo test --test cli_integration -- --nocapture --test-threads=1
+    cargo @cargoPrefix test --test cli_integration -- --nocapture --test-threads=1
     if ($LASTEXITCODE -ne 0) { throw 'integration tests failed' }
 } finally {
     Pop-Location
