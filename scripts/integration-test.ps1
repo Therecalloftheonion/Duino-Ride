@@ -55,12 +55,24 @@ if (-not ($cores.platforms | Where-Object { $_.id -eq 'arduino:avr' })) {
     & $cli core install arduino:avr --config-dir $cfgDir | Out-Null
 }
 
+# Libraries the simulator integration tests compile against (installed once
+# into the isolated sketchbook so OLED/LCD protocol decoding is exercised).
+& $cli lib update-index --config-dir $cfgDir | Out-Null
+$testLibs = @('Adafruit SSD1306', 'LiquidCrystal I2C')
+foreach ($lib in $testLibs) {
+    $installed = & $cli lib list --json --config-dir $cfgDir | ConvertFrom-Json
+    if (-not ($installed.installed_libraries | Where-Object { $_.library.name -eq $lib })) {
+        Write-Host "Installing library $lib (one-time download)..."
+        & $cli lib install $lib --config-dir $cfgDir | Out-Null
+    }
+}
+
 $env:ARDUINO_RIDE_TEST_CLI = $cli
 $env:ARDUINO_RIDE_TEST_CONFIG_DIR = $cfgDir
 
 Push-Location $root
 try {
-    cargo @cargoPrefix test --test cli_integration -- --nocapture --test-threads=1
+    cargo @cargoPrefix test --test cli_integration --test sim_integration -- --nocapture --test-threads=1
     if ($LASTEXITCODE -ne 0) { throw 'integration tests failed' }
 } finally {
     Pop-Location

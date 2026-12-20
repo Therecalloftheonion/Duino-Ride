@@ -19,8 +19,14 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const APP_EXE: &[u8] = include_bytes!("../../dist/arduino-ride.exe");
+const MCP_EXE: &[u8] = include_bytes!("../../dist/ArduinoRide-MCP.exe");
 const CLI_EXE: &[u8] = include_bytes!("../../tools/arduino-cli/arduino-cli.exe");
 const README_MD: &str = include_str!("../../README.md");
+const MCP_MD: &str = include_str!("../../docs/mcp.md");
+const SIM_OLED_PNG: &[u8] = include_bytes!("../../docs/screenshots/sim-oled.png");
+const SIM_OLED_32_PNG: &[u8] = include_bytes!("../../docs/screenshots/sim-oled-128x32.png");
+const SIM_LCD_PNG: &[u8] = include_bytes!("../../docs/screenshots/sim-lcd-16x2.png");
+const SIM_LCD_20X4_PNG: &[u8] = include_bytes!("../../docs/screenshots/sim-lcd-20x4.png");
 const LICENSE_TXT: &str = include_str!("../../LICENSE.txt");
 
 const EXAMPLE_FILES: &[(&str, &str)] = &[
@@ -157,9 +163,10 @@ fn help_text() -> String {
     format!(
         r#"Arduino Ride {VERSION} - Quick Setup
 
-Installs Arduino Ride (with bundled Arduino CLI and examples), imports your
-existing Arduino IDE settings, sketches, libraries, cores and board URLs, and
-lets you keep both IDEs or uninstall the original Arduino IDE application.
+Installs Arduino Ride (with bundled Arduino CLI, examples and the Arduino
+Ride AI MCP server for hardware simulation), imports your existing Arduino IDE
+settings, sketches, libraries, cores and board URLs, and lets you keep both
+IDEs or uninstall the original Arduino IDE application.
 
 USAGE:
     ArduinoRide-Setup.exe [OPTIONS]
@@ -286,6 +293,14 @@ fn install_files(install_dir: &Path) -> Result<(), String> {
     write_file(&exe_path, APP_EXE)?;
     write_file(
         &install_dir.join(if cfg!(windows) {
+            "arduino-ride-mcp.exe"
+        } else {
+            "arduino-ride-mcp"
+        }),
+        MCP_EXE,
+    )?;
+    write_file(
+        &install_dir.join(if cfg!(windows) {
             "arduino-cli.exe"
         } else {
             "arduino-cli"
@@ -296,6 +311,35 @@ fn install_files(install_dir: &Path) -> Result<(), String> {
         write_file(&install_dir.join(rel), content.as_bytes())?;
     }
     write_file(&install_dir.join("README.md"), README_MD.as_bytes())?;
+    write_file(&install_dir.join("docs").join("mcp.md"), MCP_MD.as_bytes())?;
+    write_file(
+        &install_dir
+            .join("docs")
+            .join("screenshots")
+            .join("sim-oled.png"),
+        SIM_OLED_PNG,
+    )?;
+    write_file(
+        &install_dir
+            .join("docs")
+            .join("screenshots")
+            .join("sim-oled-128x32.png"),
+        SIM_OLED_32_PNG,
+    )?;
+    write_file(
+        &install_dir
+            .join("docs")
+            .join("screenshots")
+            .join("sim-lcd-16x2.png"),
+        SIM_LCD_PNG,
+    )?;
+    write_file(
+        &install_dir
+            .join("docs")
+            .join("screenshots")
+            .join("sim-lcd-20x4.png"),
+        SIM_LCD_20X4_PNG,
+    )?;
     write_file(&install_dir.join("LICENSE.txt"), LICENSE_TXT.as_bytes())?;
     write_uninstaller(install_dir)?;
     Ok(())
@@ -612,6 +656,10 @@ fn run() -> Result<(), String> {
         println!(
             "  App:      {}",
             install_dir.join("arduino-ride.exe").display()
+        );
+        println!(
+            "  AI MCP:   {}  (see docs\\mcp.md, --print-config)",
+            install_dir.join("arduino-ride-mcp.exe").display()
         );
         println!(
             "  CLI:      {}",

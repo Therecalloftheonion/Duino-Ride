@@ -87,7 +87,7 @@ if (-not $release) {
 }
 
 # ---- Upload assets ---------------------------------------------------------------
-$assetNames = @('ArduinoRide-Setup.exe', 'arduino-ride-windows-x64.zip', 'arduino-ride.exe', 'SHA256SUMS.txt')
+$assetNames = @('ArduinoRide-Setup.exe', 'ArduinoRide-MCP.exe', 'arduino-ride-windows-x64.zip', 'arduino-ride.exe', 'SHA256SUMS.txt')
 foreach ($name in $assetNames) {
     $path = Join-Path $dist $name
     if (-not (Test-Path $path)) { throw "Missing release asset: $path" }

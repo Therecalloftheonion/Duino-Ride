@@ -1,0 +1,11 @@
+[package]
+name = "litz-avr"
+version = "0.17.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Vendored pure-Rust AVR8 interpreter from Litz (core + peripherals only, board bridge removed)"
+publish = false
+
+[lib]
+name = "litz_avr"
+path = "src/lib.rs"

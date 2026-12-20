@@ -18,7 +18,8 @@ A native **Rust** rewrite of the [Arduino IDE 2.x](https://github.com/arduino/ar
 - **Serial Monitor & Plotter**: both run over the same `arduino-cli monitor` stream. Monitor supports baud rate, line endings, autoscroll, timestamps, clear/copy, and sending lines. Plotter parses whitespace/comma separated numbers and optional `label:value` pairs into multi-channel auto-scaled curves.
 - **Preferences**: light/dark/system theme, interface scale, editor font size, line numbers, sketchbook location, verbose compile/upload, warning level, auto-verify/verify-after-upload, default serial settings, CLI path, Additional Boards Manager URLs. Persisted to `settings.json`.
 - **One-click setup + full import from the original Arduino IDE**: `ArduinoRide-Setup.exe` installs the app, bundled CLI, examples, shortcuts and uninstall entry; detects Arduino IDE 2.x and 1.x setups; imports every supported preference, last board/port/programmer, recent sketches, Additional Boards Manager URLs, and reuses the same sketchbook, libraries, built-in libraries, cores and board packages (no copying). Choose **Keep both IDEs** or **Uninstall the original Arduino IDE** (only its application; sketchbook, libraries and cores are never deleted). The same wizard opens automatically on first launch and from **File → Import Settings and Libraries from Arduino IDE...**.
-- **Quality**: 76 offline unit tests plus real-CLI integration tests (compile success, compiler diagnostics with line numbers, library search, archive, upload failure parsing).
+- **Quality**: 99 offline unit tests plus 9 real-CLI integration tests (compile success, compiler diagnostics with line numbers, library search, archive, upload failure parsing, and simulated GPIO/PWM/ADC/Serial/USB-Serial plus OLED/LCD screen capture through the MCP server).
+- **AI MCP hardware simulator**: `ArduinoRide-MCP.exe` exposes a local Model Context Protocol server so AI agents can compile and run real AVR sketches, **see simulated screens** (SSD1306/SH1106 OLEDs and HD44780 I2C LCDs as PNG images + text), **inject inputs** (buttons, potentiometers/analog sensors, Serial RX, with millisecond-scheduled events) and **observe outputs** (Serial, GPIO, PWM, displays) — across Uno/Nano/Pro Mini, Mega 2560, Leonardo/Micro. Full guide: [docs/mcp.md](docs/mcp.md).
 
 The welcome screen in the light theme (recent sketches, bundled examples and quick actions):
 
@@ -38,9 +39,9 @@ The welcome screen in the light theme (recent sketches, bundled examples and qui
 
 ## Quick setup and import from Arduino IDE
 
-The easiest install is **[ArduinoRide-Setup.exe](dist/ArduinoRide-Setup.exe)** (self-contained, 53.7 MB). Double-click it, press Enter a few times, and you get:
+The easiest install is **[ArduinoRide-Setup.exe](dist/ArduinoRide-Setup.exe)** (self-contained, 56.8 MB). Double-click it, press Enter a few times, and you get:
 
-1. Arduino Ride + bundled `arduino-cli.exe` + bundled examples installed to `%LOCALAPPDATA%\Programs\Arduino Ride`
+1. Arduino Ride + `ArduinoRide-MCP.exe` AI simulator + bundled `arduino-cli.exe` + bundled examples installed to `%LOCALAPPDATA%\Programs\Arduino Ride` (with `docs\mcp.md`)
 2. Desktop and Start Menu shortcuts, plus an **Apps & Features** uninstall entry (the uninstaller removes only Arduino Ride and never touches your sketchbook, libraries or cores)
 3. Everything importable from the original Arduino IDE:
    - **Preferences** from Arduino IDE 2.x (`settings.json`, JSONC allowed): theme, editor font size, zoom scale, compile verbose, warnings level, upload verbose/verify/auto-verify, sketchbook options, serial baud/autoscroll/timestamps (including `pluggable-monitor-settings.json`)
@@ -68,10 +69,28 @@ ArduinoRide-Setup.exe [--silent] [--install-dir <DIR>] [--import|--no-import]
 
 Prebuilt from the current release build (also attached to [GitHub Releases](https://github.com/Therecalloftheonion/Arduino-ride/releases)):
 
-- **[ArduinoRide-Setup.exe](dist/ArduinoRide-Setup.exe)** (53.7 MB) — recommended quick setup: installs, imports from Arduino IDE, optionally uninstalls the original IDE, creates shortcuts. Self-contained (app + CLI + examples embedded).
-- **[arduino-ride-windows-x64.zip](dist/arduino-ride-windows-x64.zip)** (24.6 MB) — portable bundle: `arduino-ride.exe`, `arduino-cli.exe`, bundled examples and docs. Extract and run `arduino-ride.exe`; import is offered on first launch.
-- [arduino-ride.exe](dist/arduino-ride.exe) (13.0 MB) — standalone executable; put `arduino-cli.exe` on `PATH` or next to it, or use the copy in `tools/arduino-cli/`.
-- [SHA256SUMS.txt](dist/SHA256SUMS.txt) — checksums for the three downloads above.
+- **[ArduinoRide-Setup.exe](dist/ArduinoRide-Setup.exe)** (56.8 MB) — recommended quick setup: installs the app, the AI MCP simulator (`arduino-ride-mcp.exe` + `docs\mcp.md`), imports from Arduino IDE, optionally uninstalls the original IDE, creates shortcuts. Self-contained (app + MCP server + CLI + examples embedded).
+- **[ArduinoRide-MCP.exe](dist/ArduinoRide-MCP.exe)** (3.1 MB) — standalone AI simulator MCP server (stdio); uses the bundled `arduino-cli` next to the app or one on `PATH` / `--cli`. The setup and portable zip already include it.
+- **[arduino-ride-windows-x64.zip](dist/arduino-ride-windows-x64.zip)** (27.4 MB) — portable bundle: `arduino-ride.exe`, `ArduinoRide-MCP.exe`, `arduino-cli.exe`, bundled examples and docs. Extract and run `arduino-ride.exe`; import and the MCP server are available immediately.
+- [arduino-ride.exe](dist/arduino-ride.exe) (12.9 MB) — standalone IDE executable; put `arduino-cli.exe` on `PATH` or next to it, or use the copy in `tools/arduino-cli/`.
+- [SHA256SUMS.txt](dist/SHA256SUMS.txt) — checksums for the four downloads above.
+
+## AI MCP hardware simulator
+
+`ArduinoRide-MCP.exe` is a local **Model Context Protocol** server (stdio) bundled with Arduino Ride: it compiles real sketches with `arduino-cli` and runs the resulting AVR firmware on an emulated MCU so an AI agent can interact with virtual hardware.
+
+- **Tools (13)**: `arduino_ride_info`, `arduino_compile`, `sim_start`, `sim_run`, `sim_set_pin`, `sim_set_analog`, `sim_serial_send`, `sim_screenshot`, `sim_get_state`, `sim_get_serial`, `sim_attach_display`, `sim_reset`, `sim_stop`.
+- **See the screen**: `sim_screenshot` renders the simulated display to PNG (returned as MCP image content) plus metadata — SSD1306 128x64/128x32 (auto-detected on I2C 0x3C/0x3D), SH1106 (explicit), and HD44780 16x2/20x4 LCDs on PCF8574 backpacks (with the visible text rows). Verified with Adafruit SSD1306, U8g2 and LiquidCrystal_I2C.
+- **Simulate inputs**: digital pins (`INPUT`/`INPUT_PULLUP` buttons/switches), analog pins (`A0`…, 0–1023 or 0–5 V), Serial RX text — either persistently or as `events` scheduled at exact milliseconds inside `sim_run` (press, release, turn a pot, send a command).
+- **Observe outputs**: Serial (UART and Leonardo/Micro USB CDC), driven GPIO levels and transitions, PWM duty (`analogWrite`), injected input state, display summaries, PC/fault/stop reason and edge counts.
+- **Boards**: Arduino Uno, Nano, Pro Mini (ATmega328P), Mega 2560 (ATmega2560), Leonardo and Micro (ATmega32U4, including USB Serial); ATtiny85 via third-party cores is accepted by the board layer.
+- **Setup**: add `"command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Arduino Ride\\arduino-ride-mcp.exe", "args": []` to your MCP client, or run `arduino-ride-mcp.exe --print-config` for a ready-to-paste JSON entry. The server reuses Arduino Ride's settings and managed `arduino-cli.yaml`, so imported libraries, cores, sketchbook and board URLs work immediately.
+
+| Simulated SSD1306 OLED (U8g2) | Simulated HD44780 16x2 LCD (LiquidCrystal_I2C) |
+|---|---|
+| ![Simulated OLED](docs/screenshots/sim-oled.png) | ![Simulated LCD](docs/screenshots/sim-lcd-16x2.png) |
+
+The complete tool reference, client configurations, supported hardware, timing notes and troubleshooting are in **[docs/mcp.md](docs/mcp.md)**.
 
 ## Build & run
 
@@ -82,6 +101,9 @@ cargo build --release
 cargo run --release
 # or open a sketch directly:
 cargo run --release -- "C:\Users\me\Documents\Arduino\Blink"
+# build / try the AI MCP simulator (stdio JSON-RPC; see docs/mcp.md):
+cargo build --release --bin arduino-ride-mcp
+.\target\release\arduino-ride-mcp.exe --print-config
 ```
 
 On Windows the project supports both toolchains:
@@ -93,7 +115,7 @@ On Windows the project supports both toolchains:
   cargo build --release
   ```
 
-Run `scripts/integration-test.ps1` to download Arduino CLI into a temp folder, install the `arduino:avr` core there, and run the real-CLI tests. Run `scripts/package-release.ps1` to rebuild the app, the self-contained `ArduinoRide-Setup.exe`, the portable zip and `SHA256SUMS.txt` in `dist/`.
+Run `scripts/integration-test.ps1` to download Arduino CLI into a temp folder, install the `arduino:avr` core and the test libraries (Adafruit SSD1306, LiquidCrystal I2C) there, and run the real-CLI and simulator/MCP integration tests. Run `scripts/package-release.ps1` to rebuild the app, the AI MCP server, the self-contained `ArduinoRide-Setup.exe`, the portable zip and `SHA256SUMS.txt` in `dist/`.
 
 ### Arduino CLI
 
@@ -145,6 +167,13 @@ src/
   syntax.rs            Stateful C++/Arduino, JSON and Markdown tokenizer
   format.rs            Safe indent-only Arduino Auto Format
   migrate.rs           Arduino IDE 1.x/2.x import discovery, JSONC/YAML/URI parsers, uninstall
+  mcp.rs               MCP server: JSON-RPC methods, 13 tool schemas, tool dispatch, image results
+  sim/                 AVR hardware simulator + session manager
+    board.rs           Supported boards, Arduino-pin to emulator-pin tables, analog channels
+    bus.rs             Virtual I2C bus, SSD1306/HD44780 auto-detection, explicit display attach
+    display/           SSD1306/SH1106 OLED model, HD44780+PCF8574 LCD model, 5x7 font, PNG encoder
+    session.rs         Compile/load firmware, batched run loop, timed inputs, outputs, Serial, screenshots
+  bin/mcp.rs           arduino-ride-mcp.exe entry point (stdio transport, --print-config)
   bin/setup.rs         Self-contained ArduinoRide-Setup.exe installer/importer/uninstaller chooser
   app/
     mod.rs             App struct + eframe::App glue
@@ -163,11 +192,14 @@ src/
     bottom.rs          Output, Problems, Serial Monitor, Serial Plotter
     dialogs.rs         Preferences, Boards & Port, Setup/Import wizard, About, Input, Confirm, Unsaved, toasts
 examples/              15 bundled built-in example sketches (01.Basics … 04.Communication)
-dist/                  ArduinoRide-Setup.exe, arduino-ride-windows-x64.zip, arduino-ride.exe, SHA256SUMS.txt
+docs/mcp.md            AI simulator / MCP server guide, tool reference and client setup
+docs/screenshots/      README screenshots + simulated OLED/LCD captures (sim-*.png)
+dist/                  ArduinoRide-Setup.exe, ArduinoRide-MCP.exe, arduino-ride-windows-x64.zip, arduino-ride.exe, SHA256SUMS.txt
 assets/fonts/          Open Sans (OFL) and JetBrains Mono (OFL) + license texts
+third_party/litz-avr/  Vendored litz-avr 0.17.0 AVR core (Apache-2.0) + NOTICE.md with local fixes
 tools/arduino-cli/     Bundled Windows arduino-cli 1.6.0 + notice
-scripts/               download-cli.ps1, integration-test.ps1, benchmark.ps1, package-release.ps1
-tests/cli_integration.rs
+scripts/               download-cli.ps1, integration-test.ps1, benchmark.ps1, package-release.ps1, publish-release.ps1
+tests/cli_integration.rs, tests/sim_integration.rs
 benchmark-results.json  Raw samples from the latest head-to-head benchmark run
 ```
 
@@ -179,9 +211,12 @@ All paths can be overridden for portable setups/tests:
 
 | Variable | Meaning |
 |---|---|
-| `ARDUINO_RIDE_CONFIG_DIR` | Root for `settings.json`, managed `arduino-cli.yaml`, `build/`, `screenshots/` |
+| `ARDUINO_RIDE_CONFIG_DIR` | Root for `settings.json`, managed `arduino-cli.yaml`, `build/`, `sim-build/`, `screenshots/` |
 | `ARDUINO_CLI_PATH` | Explicit `arduino-cli` binary |
 | `ARDUINO_RIDE_CLI_CONFIG` | Use an existing CLI YAML config instead of the managed one (not rewritten) |
+| `ARDUINO_RIDE_MCP_WORKSPACE` | Base folder for relative paths in MCP tool calls (`--workspace`) |
+| `ARDUINO_RIDE_MCP_CLI_CONFIG_DIR` | `arduino-cli --config-dir` override for the MCP server |
+| `ARDUINO_RIDE_MCP_CLI_CONFIG` | `arduino-cli --config-file` override for the MCP server |
 | `ARDUINO_RIDE_EXAMPLES_DIR` | Override the bundled examples folder |
 | `ARDUINO_RIDE_DEMO_SERIAL=1` | Developer/demo stream: feeds simulated `temp:…, hum:…` samples to the monitor/plotter when no board is attached |
 | `ARDUINO_RIDE_SCREENSHOT_ON_START=<png>` | Capture the first frame to a PNG and exit (UI smoke tests/docs) |
@@ -219,11 +254,11 @@ Interpretation and caveats:
 ## Testing
 
 ```powershell
-cargo test                              # 76 unit tests (offline, includes 10 migration tests)
-scripts/integration-test.ps1            # + 5 tests against real arduino-cli 1.6.0
+cargo test                              # 99 unit tests (offline: core IDE, migration, displays, simulator, MCP)
+scripts/integration-test.ps1            # + 9 tests against real arduino-cli 1.6.0 (5 IDE + 4 simulator/MCP)
 ```
 
-The integration tests are skipped when `ARDUINO_RIDE_TEST_CLI` is not set. They verify real compilation output and memory sections, compiler error diagnostics/line numbers, upload error JSON parsing, library index search, archive creation and board option parsing.
+The integration tests are skipped when `ARDUINO_RIDE_TEST_CLI` is not set. They verify real compilation output and memory sections, compiler error diagnostics/line numbers, upload error JSON parsing, library index search, archive creation and board option parsing. The simulator tests also compile and emulate real sketches: scheduled button/analog/Serial inputs, GPIO/PWM/ADC outputs, reset, Leonardo USB Serial, compile-error reporting, and PNG screenshots + LCD text from Adafruit SSD1306 and LiquidCrystal_I2C sketches through the MCP server.
 
 ## Scope and known differences from upstream Arduino IDE 2.x
 
@@ -233,8 +268,9 @@ Arduino IDE 2.x is a large Electron/Theia/Monaco application, so this rewrite de
 - The bundled Arduino Language Server / clangd (completion, hover docs, live diagnostics) and Arduino Cloud sketch sync / accounts.
 - Firmware updater, IDE auto-updater, multiple windows/workspaces, plugins/extensions.
 - Physical board testing was not possible in this environment: compile/upload error paths and the serial stream parser/plotter are tested via unit/integration tests and the simulated stream hook.
+- The AI MCP simulator runs instruction-level AVR emulation with 32-cycle peripheral batching: GPIO, PWM duty, Serial, timers and I2C OLED/LCD displays are covered, but ESP32/SAMD boards, SPI TFTs, NeoPixel timing, parallel-wired LCDs and physical uploads are not simulated. See [docs/mcp.md](docs/mcp.md) for the exact scope.
 - The importer carries over every preference that has an equivalent in Arduino Ride and all user data (sketchbook, libraries, built-in libraries, platform libraries, installed cores/boards, board URLs, recent sketches, CLI directories). Theia-internal workspace storage, keymaps/snippets and Cloud/account sessions have no equivalent and are not imported. Uninstalling the original IDE removes only its application (through its uninstaller) and never the shared Arduino sketchbook, libraries, cores or the `.arduinoIDE` config.
 
 ## License
 
-AGPL-3.0-or-later. See `LICENSE.txt` (the upstream Arduino IDE 2.x license text). Third-party components keep their own licenses: Arduino CLI (GPL-3.0-or-later), Open Sans and JetBrains Mono (SIL OFL 1.1 — licenses in `assets/fonts/`).
+AGPL-3.0-or-later. See `LICENSE.txt` (the upstream Arduino IDE 2.x license text). Third-party components keep their own licenses: Arduino CLI (GPL-3.0-or-later), Open Sans and JetBrains Mono (SIL OFL 1.1 — licenses in `assets/fonts/`), litz-avr 0.17.0 emulator core (Apache-2.0 — see `third_party/litz-avr/LICENSE` and `NOTICE.md`), and the classic 5×7 LCD font from Adafruit GFX (public domain).
