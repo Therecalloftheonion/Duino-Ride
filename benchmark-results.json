@@ -1,0 +1,125 @@
+{
+    "timestamp":  "2026-12-20T16:20:45",
+    "host":  {
+                 "os":  "Microsoft Windows 11 Pro 10.0.26300",
+                 "cpu":  "12th Gen Intel(R) Core(TM) i7-12700",
+                 "logicalCores":  20,
+                 "memoryGB":  15.7
+             },
+    "sizes":  {
+                  "arduinoRideExeMB":  12.7,
+                  "bundledCliMB":  39.7,
+                  "arduinoRideWithCliMB":  52.4,
+                  "upstreamFolderMB":  729.6,
+                  "upstreamVersion":  "2.3.11.0"
+              },
+    "runs":  5,
+    "idleSeconds":  12,
+    "cpuSampleSeconds":  5,
+    "arduinoRide":  {
+                        "startupFirstWindowSec":  {
+                                                      "samples":  [
+                                                                      0.285,
+                                                                      0.304,
+                                                                      0.303,
+                                                                      0.292,
+                                                                      0.314
+                                                                  ],
+                                                      "median":  0.303
+                                                  },
+                        "startupReadySec":  {
+                                                "samples":  [
+                                                                0.33,
+                                                                0.304,
+                                                                0.349,
+                                                                0.292,
+                                                                0.314
+                                                            ],
+                                                "median":  0.314
+                                            },
+                        "privateMB":  {
+                                          "samples":  [
+                                                          84.4,
+                                                          83,
+                                                          84.6,
+                                                          83.1,
+                                                          82.9
+                                                      ],
+                                          "median":  83.1
+                                      },
+                        "workingSetMB":  {
+                                             "samples":  [
+                                                             79.8,
+                                                             80.2,
+                                                             79.7,
+                                                             80,
+                                                             79.9
+                                                         ],
+                                             "median":  79.9
+                                         },
+                        "processCount":  1,
+                        "idleCpuMsPerSec":  {
+                                                "samples":  [
+                                                                0,
+                                                                0,
+                                                                0,
+                                                                0,
+                                                                0
+                                                            ],
+                                                "median":  0
+                                            }
+                    },
+    "arduinoIde":  {
+                       "startupFirstWindowSec":  {
+                                                     "samples":  [
+                                                                     0.384,
+                                                                     0.429,
+                                                                     0.386,
+                                                                     0.396,
+                                                                     0.413
+                                                                 ],
+                                                     "median":  0.396
+                                                 },
+                       "startupReadySec":  {
+                                               "samples":  [
+                                                               4.648,
+                                                               4.376,
+                                                               4.423,
+                                                               4.341,
+                                                               4.346
+                                                           ],
+                                               "median":  4.376
+                                           },
+                       "privateMB":  {
+                                         "samples":  [
+                                                         843.7,
+                                                         847.3,
+                                                         846.4,
+                                                         817.9,
+                                                         799.4
+                                                     ],
+                                         "median":  843.7
+                                     },
+                       "workingSetMB":  {
+                                            "samples":  [
+                                                            976.4,
+                                                            978.1,
+                                                            975.5,
+                                                            942.9,
+                                                            929.8
+                                                        ],
+                                            "median":  975.5
+                                        },
+                       "processCount":  11,
+                       "idleCpuMsPerSec":  {
+                                               "samples":  [
+                                                               6.2,
+                                                               0,
+                                                               6.3,
+                                                               3.1,
+                                                               12.5
+                                                           ],
+                                               "median":  6.2
+                                           }
+                   }
+}

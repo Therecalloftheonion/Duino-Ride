@@ -1,2 +1,203 @@
-# Arduino-ride
-Arduino ide rust rewrite
+# Arduino Ride
+
+A native **Rust** rewrite of the [Arduino IDE 2.x](https://github.com/arduino/arduino-ide), built as a single desktop application with [`eframe`/`egui`](https://github.com/emilk/egui). It keeps the Arduino IDE 2.x workflow and look — teal toolbar, Sketchbook tree, Boards Manager, Library Manager, syntax-highlighted editor, Output/Problems dock, Serial Monitor, Serial Plotter and notifications — while compiling and uploading real sketches through the official `arduino-cli`.
+
+> Independent project; not affiliated with or endorsed by Arduino SA. Licensed under AGPL-3.0-or-later, like the upstream IDE.
+
+![Arduino Ride — dark theme](docs/screenshots/dark-editor.png)
+
+## Highlights
+
+- **Real toolchain, not a mock**: Verify/Compile, Upload, Upload Using Programmer, Export Compiled Binary, Burn Bootloader, Archive Sketch, core/library install/remove/update all invoke `arduino-cli`. Bundled `arduino-cli 1.6.0` for Windows in `tools/arduino-cli/`.
+- **Arduino IDE 2.x layout**: menu bar (File, Edit, Sketch, Tools, Help), icon toolbar with board selector, activity bar, resizable Sketchbook/Boards/Library/Debug/Search panels, tabbed editor, resizable Output dock, status bar, toasts and modal dialogs.
+- **Code editor**: C++/Arduino, JSON and Markdown highlighting; line numbers; compiler error/warning gutter markers; click-to-jump from Problems; find & replace with highlighting and keyboard navigation; programmatic undo/redo integration; line comment toggling; indent/unindent; Auto Format; per-tab undo history.
+- **Board & port handling**: auto-selects a detected supported board, lists installed boards grouped by platform, reads board configuration options from `arduino-cli board details` (e.g. Arduino Nano `Processor: ATmega328P / Old Bootloader / ATmega168`), passes them to compile/upload, and remembers the selection.
+- **Sketchbook & examples**: nested sketchbook discovery, unnamed daily sketches (`sketch_<mon><day>`), Save As from temporary sketches, nested `examples/` shipped in the repo, plus examples discovered from installed platform libraries and user libraries (copied to a scratch folder before editing, just like the real IDE).
+- **Boards Manager**: all cores from `core search` merged with `core list`; install/update/downgrade/remove; version picker; update indexes.
+- **Library Manager**: installed libraries view, debounced CLI search, version picker, install/update/remove, Add `.ZIP` Library, Sketch → Include Library inserts `#include <...>`.
+- **Serial Monitor & Plotter**: both run over the same `arduino-cli monitor` stream. Monitor supports baud rate, line endings, autoscroll, timestamps, clear/copy, and sending lines. Plotter parses whitespace/comma separated numbers and optional `label:value` pairs into multi-channel auto-scaled curves.
+- **Preferences**: light/dark/system theme, interface scale, editor font size, line numbers, sketchbook location, verbose compile/upload, warning level, auto-verify/verify-after-upload, default serial settings, CLI path, Additional Boards Manager URLs. Persisted to `settings.json`.
+- **Quality**: 66 offline unit tests plus real-CLI integration tests (compile success, compiler diagnostics with line numbers, library search, archive, upload failure parsing).
+
+The welcome screen in the light theme (recent sketches, bundled examples and quick actions):
+
+![Welcome screen — light theme](docs/screenshots/welcome-light.png)
+
+| Boards Manager | Library Manager |
+|---|---|
+| ![Boards Manager](docs/screenshots/boards-manager.png) | ![Library Manager](docs/screenshots/library-manager.png) |
+
+| Serial Plotter | Compile errors & Problems |
+|---|---|
+| ![Serial Plotter](docs/screenshots/serial-plotter.png) | ![Compiler errors](docs/screenshots/compile-errors.png) |
+
+| Serial Monitor | Preferences |
+|---|---|
+| ![Serial Monitor](docs/screenshots/serial-monitor.png) | ![Preferences](docs/screenshots/preferences.png) |
+
+## Download (Windows x64)
+
+Prebuilt from the current release build:
+
+- **[arduino-ride-windows-x64.zip](dist/arduino-ride-windows-x64.zip)** (24.5 MB) — recommended: `arduino-ride.exe`, bundled `arduino-cli.exe`, bundled examples and docs. Extract and run `arduino-ride.exe`.
+- [arduino-ride.exe](dist/arduino-ride.exe) (12.7 MB) — standalone executable; put `arduino-cli.exe` on `PATH` or next to it, or use the copy in `tools/arduino-cli/`.
+
+## Build & run
+
+Requirements: Rust **1.95+** and a C/C++ linker (MSVC Build Tools on Windows, or MinGW-w64; `libxcb`/`libxkbcommon`/OpenGL development packages on Linux).
+
+```powershell
+cargo build --release
+cargo run --release
+# or open a sketch directly:
+cargo run --release -- "C:\Users\me\Documents\Arduino\Blink"
+```
+
+On Windows the project supports both toolchains:
+
+- **MSVC (recommended):** `cargo +stable-x86_64-pc-windows-msvc build --release`
+- **GNU:** if `dlltool.exe: program not found` appears, prepend the MinGW `bin` directory to `PATH` for the build shell (a too-long/crowded `PATH` can hide `dlltool.exe` from rustc's raw-dylib linker step):
+  ```powershell
+  $env:PATH = "C:\path\to\mingw64\bin;$env:PATH"
+  cargo build --release
+  ```
+
+Run `scripts/integration-test.ps1` to download Arduino CLI into a temp folder, install the `arduino:avr` core there, and run the real-CLI tests.
+
+### Arduino CLI
+
+Arduino Ride looks for `arduino-cli` in this order:
+
+1. **Preferences → CLI path** (if set)
+2. `ARDUINO_CLI_PATH`
+3. `tools/arduino-cli/arduino-cli(.exe)` next to the executable or in the repository root (the Windows binary v1.6.0 is bundled here)
+4. common Arduino IDE / Arduino CLI install locations, then `PATH`
+
+Bundled examples are found in `resources/examples` or `examples` next to the executable / repository root, or via `ARDUINO_RIDE_EXAMPLES_DIR`.
+
+If you are not on Windows, run `scripts/download-cli.ps1` or install Arduino CLI 1.6+ and point Preferences at it. Cores and libraries live in the normal Arduino directories (`%LOCALAPPDATA%\Arduino15` and `Documents\Arduino` by default). Arduino Ride manages its own `arduino-cli.yaml` in its config directory so it can set `locale: en`, sync the sketchbook directory and store Additional Boards Manager URLs; the About dialog shows the exact config and settings paths.
+
+First run without any installed core: open **Boards Manager** (board icon) and install **Arduino AVR Boards**, or run `arduino-cli core install arduino:avr`.
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+|---|---|
+| New Sketch / Open | `Ctrl+N` / `Ctrl+O` |
+| Save / Save As | `Ctrl+S` / `Ctrl+Shift+S` |
+| Close sketch | `Ctrl+W` |
+| Verify/Compile / Clean verify | `Ctrl+R` / `Ctrl+Shift+R` |
+| Upload / Upload using programmer | `Ctrl+U` / `Ctrl+Shift+U` |
+| Export compiled binary | `Ctrl+Alt+S` |
+| Find / Replace | `Ctrl+F` / `Ctrl+H` |
+| Find next / previous | `F3` / `Shift+F3` (also `Ctrl+G` / `Ctrl+Shift+G`, `Enter` in find box) |
+| Toggle line comment | `Ctrl+/` |
+| Auto Format | `Ctrl+T` |
+| Serial Monitor / Serial Plotter | `Ctrl+Shift+M` / `Ctrl+Shift+L` |
+| Library Manager / Boards Manager | `Ctrl+Shift+I` / `Ctrl+Shift+B` |
+| Search in sketch | `Ctrl+Shift+F` |
+| Preferences | `Ctrl+,` |
+| Quit | `Ctrl+Q` |
+| Screenshot (current frame → `<config>/screenshots`) | `F12` |
+
+## Project layout
+
+```
+src/
+  main.rs              eframe entry point, window + procedural app icon
+  lib.rs
+  model.rs             Boards, ports, cores, libraries, diagnostics, compile/upload outcomes
+  cli.rs               Typed arduino-cli wrapper, JSON parsers, config writer, CLI discovery
+  sketches.rs          Sketchbook scanning, sketch lifecycle, file ops, example discovery
+  examples.rs          Built-in / platform-library / user-library examples catalog
+  settings.rs          Persistent settings with clamping and defaults
+  syntax.rs            Stateful C++/Arduino, JSON and Markdown tokenizer
+  format.rs            Safe indent-only Arduino Auto Format
+  app/
+    mod.rs             App struct + eframe::App glue
+    controller.rs      Startup, background jobs, events, commands, serial, shortcuts, screenshots
+    state.rs           UI-facing state types and worker events
+    theme.rs           Light/dark palettes derived from Arduino IDE 2.x colour tokens + egui style
+    fonts.rs           Bundled Open Sans + JetBrains Mono
+    icons.rs           Vector-painted icon set (no icon font)
+    widgets.rs         Themed buttons, fields, chips, pills
+    ui.rs              Root panel layout + status bar
+    menu.rs            File / Edit / Sketch / Tools / Help menus and board selector menus
+    toolbar.rs         Icon toolbar + board selector dropdown
+    sidebar.rs         Activity bar + Sketchbook, Boards, Library, Debug, Search panels
+    workspace.rs       Editor tabs, find/replace bar, welcome screen
+    editor.rs          Editor widget, line numbers, gutter markers, search highlighting, edit helpers
+    bottom.rs          Output, Problems, Serial Monitor, Serial Plotter
+    dialogs.rs         Preferences, Boards & Port dialog, About, Input, Confirm, Unsaved, toasts
+examples/              15 bundled built-in example sketches (01.Basics … 04.Communication)
+assets/fonts/          Open Sans (OFL) and JetBrains Mono (OFL) + license texts
+tools/arduino-cli/     Bundled Windows arduino-cli 1.6.0 + notice
+scripts/               download-cli.ps1, integration-test.ps1, benchmark.ps1
+tests/cli_integration.rs
+benchmark-results.json  Raw samples from the latest head-to-head benchmark run
+```
+
+Background work (compiling, uploading, CLI queries, installs, board details) runs on worker threads and reports back through an `mpsc` channel; the UI never blocks on a build. Toolchain operations are serialized in the UI (Verify/Upload are disabled while one is running, per-component installs are disabled while that component is busy).
+
+## Configuration & environment variables
+
+All paths can be overridden for portable setups/tests:
+
+| Variable | Meaning |
+|---|---|
+| `ARDUINO_RIDE_CONFIG_DIR` | Root for `settings.json`, managed `arduino-cli.yaml`, `build/`, `screenshots/` |
+| `ARDUINO_CLI_PATH` | Explicit `arduino-cli` binary |
+| `ARDUINO_RIDE_CLI_CONFIG` | Use an existing CLI YAML config instead of the managed one (not rewritten) |
+| `ARDUINO_RIDE_EXAMPLES_DIR` | Override the bundled examples folder |
+| `ARDUINO_RIDE_DEMO_SERIAL=1` | Developer/demo stream: feeds simulated `temp:…, hum:…` samples to the monitor/plotter when no board is attached |
+| `ARDUINO_RIDE_SCREENSHOT_ON_START=<png>` | Capture the first frame to a PNG and exit (UI smoke tests/docs) |
+| `ARDUINO_RIDE_HIDE_SHOT_TOAST=1` | Do not show the “Screenshot saved” toast after pressing F12 (clean doc captures) |
+
+## Performance benchmark
+
+Measured with `scripts/benchmark.ps1 -Runs 5` on 2026-12-20 (Windows 11 Pro, Intel Core i7-12700, 20 logical cores, 15.7 GB RAM). The baseline is the official Arduino IDE 2.3.11 Windows x64 zip (its newest GitHub release); both apps were warmed up once, then measured over 5 runs. "Ready" means the app-specific loaded window title is present (`Blink | Arduino Ride` vs `Arduino IDE 2.x`); memory is summed over each app's full process tree after 12 s idle; idle CPU is sampled over the following 5 s.
+
+| Metric (median) | Arduino Ride | Arduino IDE 2.3.11 | Difference |
+|---|---:|---:|---:|
+| Startup to first window | 0.30 s | 0.40 s | 1.3x faster |
+| Startup to ready UI | **0.31 s** | **4.38 s** | **~14x faster** |
+| Private memory (process tree) | **83.1 MB** | **843.7 MB** | **~10x less** |
+| Working set (process tree, shared pages counted per process) | 79.9 MB | 975.5 MB | ~12x less |
+| Processes | 1 | 11 | 10 fewer |
+| Idle CPU | 0.0 ms/s | 6.2 ms/s | 6.2 ms/s lower |
+| Disk footprint | 12.7 MB exe (+39.7 MB bundled CLI = **52.4 MB**) | 729.6 MB extracted (198.4 MB zip) | ~14x smaller extracted |
+
+Raw samples: [benchmark-results.json](benchmark-results.json).
+
+Interpretation and caveats:
+
+- The UI shell is in the same class as a native widget app: single process, no Chromium/Node/Theia, roughly 10x less memory and roughly 14x faster from launch to a loaded editor. Those are the numbers users feel when opening the IDE.
+- **Compile and upload are not faster**: Arduino Ride calls the same `arduino-cli`/`avr-gcc`/`avrdude` toolchain, so sketch build and upload wall time is dominated by the compiler and board, not the shell. The benchmark measures startup, idle footprint and packaging only.
+- The upstream IDE includes features this rewrite does not (language server, debugger backend, cloud, extension host), so this is not a like-for-like feature comparison — only a measurement of launch/ready time and idle cost for the core workflow implemented here.
+- Working-set sums for Electron count shared pages in each process and therefore overstate real physical RAM; private bytes is the fairer single figure. Both apps were measured on the same machine with warm file caches in separate isolated config directories.
+- Reproduce on your machine with:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts/benchmark.ps1 -Runs 5 -ArduinoIdeExe "C:\path\to\Arduino IDE.exe"
+  ```
+
+## Testing
+
+```powershell
+cargo test                              # 66 unit tests (offline)
+scripts/integration-test.ps1            # + 5 tests against real arduino-cli 1.6.0
+```
+
+The integration tests are skipped when `ARDUINO_RIDE_TEST_CLI` is not set. They verify real compilation output and memory sections, compiler error diagnostics/line numbers, upload error JSON parsing, library index search, archive creation and board option parsing.
+
+## Scope and known differences from upstream Arduino IDE 2.x
+
+Arduino IDE 2.x is a large Electron/Theia/Monaco application, so this rewrite deliberately focuses on the core editing → compile → upload loop and the panels Arduino users touch every day. Not included:
+
+- Hardware on-chip debugging (the Debug panel shows last-build info and actions instead) and the gRPC daemon protocol (one-shot CLI invocations are used instead; same toolchains and binaries).
+- The bundled Arduino Language Server / clangd (completion, hover docs, live diagnostics) and Arduino Cloud sketch sync / accounts.
+- Firmware updater, IDE auto-updater, multiple windows/workspaces, plugins/extensions.
+- Physical board testing was not possible in this environment: compile/upload error paths and the serial stream parser/plotter are tested via unit/integration tests and the simulated stream hook.
+
+## License
+
+AGPL-3.0-or-later. See `LICENSE.txt` (the upstream Arduino IDE 2.x license text). Third-party components keep their own licenses: Arduino CLI (GPL-3.0-or-later), Open Sans and JetBrains Mono (SIL OFL 1.1 — licenses in `assets/fonts/`).

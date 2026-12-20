@@ -1,0 +1,40 @@
+[package]
+name = "arduino-ride"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+description = "Arduino Ride - a native Rust rewrite of the Arduino IDE 2.x"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/arduino/arduino-ide"
+default-run = "arduino-ride"
+
+[lib]
+name = "arduino_ride"
+path = "src/lib.rs"
+
+[[bin]]
+name = "arduino-ride"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+rfd = "0.18"
+directories = "6"
+open = "5"
+arboard = { version = "3", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+strip = true
