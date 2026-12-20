@@ -53,7 +53,7 @@ $headers = @{
     'User-Agent'           = 'arduino-ride-release'
 }
 $api = "https://api.github.com/repos/$Repo"
-$notes = Get-Content $NotesFile -Raw -Encoding UTF8
+$notes = [string](Get-Content $NotesFile -Raw -Encoding UTF8)
 
 # ---- Create or find the release by tag -------------------------------------------
 $release = $null
@@ -72,7 +72,7 @@ if (-not $release) {
         prerelease       = [bool]$Prerelease
     } | ConvertTo-Json -Depth 4
     $bytes = [Text.Encoding]::UTF8.GetBytes($payload)
-    $release = Invoke-RestMethod -Uri "$api/releases" -Headers $headers -Method Post -ContentType 'application/json; charset=utf-8' -Body $bytes
+    $release = Invoke-RestMethod -Uri "$api/releases" -Headers $headers -Method Post -ContentType 'application/json' -Body $bytes
     Write-Host "Created release $($release.html_url)"
 } else {
     Write-Host "Updating existing release $($release.html_url)"
@@ -83,7 +83,7 @@ if (-not $release) {
         prerelease = [bool]$Prerelease
     } | ConvertTo-Json -Depth 4
     $bytes = [Text.Encoding]::UTF8.GetBytes($payload)
-    $release = Invoke-RestMethod -Uri "$api/releases/$($release.id)" -Headers $headers -Method Patch -ContentType 'application/json; charset=utf-8' -Body $bytes
+    $release = Invoke-RestMethod -Uri "$api/releases/$($release.id)" -Headers $headers -Method Patch -ContentType 'application/json' -Body $bytes
 }
 
 # ---- Upload assets ---------------------------------------------------------------
