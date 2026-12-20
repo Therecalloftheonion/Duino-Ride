@@ -332,12 +332,12 @@ impl Dialog {
     pub fn title(&self) -> &str {
         match self {
             Dialog::Preferences { .. } => "Preferences",
-            Dialog::About => "About Arduino Ride",
+            Dialog::About => "About Duino Ride",
             Dialog::BoardsConfig { .. } => "Select Other Board and Port",
             Dialog::Input { title, .. } => title,
             Dialog::Confirm { title, .. } => title,
             Dialog::Unsaved { .. } => "Save Changes",
-            Dialog::Setup { .. } => "Set up Arduino Ride",
+            Dialog::Setup { .. } => "Set up Duino Ride",
         }
     }
 }

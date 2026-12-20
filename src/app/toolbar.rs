@@ -3,10 +3,10 @@
 use super::icons::Icon;
 use super::theme::{semibold, Palette};
 use super::widgets::toolbar_round_button;
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, RichText, Stroke, Ui};
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     pub fn render_toolbar(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         let pal = self.palette.clone();

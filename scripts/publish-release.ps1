@@ -7,8 +7,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/publish-release.ps1 -Tag v0.2.0
 param(
     [string]$Tag = 'v0.2.0',
-    [string]$Title = 'Arduino Ride v0.2.0 - Quick Setup + Arduino IDE Import',
-    [string]$Repo = 'Therecalloftheonion/Arduino-ride',
+    [string]$Title = 'Duino Ride v0.4.0 - AI MCP Hardware Simulator',
+    [string]$Repo = 'Therecalloftheonion/Duino-Ride',
     [string]$NotesFile = '',
     [switch]$Draft,
     [switch]$Prerelease
@@ -50,7 +50,7 @@ $headers = @{
     Authorization          = "token $token"
     Accept                 = 'application/vnd.github+json'
     'X-GitHub-Api-Version' = '2022-11-28'
-    'User-Agent'           = 'arduino-ride-release'
+    'User-Agent'           = 'duino-ride-release'
 }
 $api = "https://api.github.com/repos/$Repo"
 $notes = [string](Get-Content $NotesFile -Raw -Encoding UTF8)
@@ -87,7 +87,7 @@ if (-not $release) {
 }
 
 # ---- Upload assets ---------------------------------------------------------------
-$assetNames = @('ArduinoRide-Setup.exe', 'ArduinoRide-MCP.exe', 'arduino-ride-windows-x64.zip', 'arduino-ride.exe', 'SHA256SUMS.txt')
+$assetNames = @('DuinoRide-Setup.exe', 'DuinoRide-MCP.exe', 'duino-ride-windows-x64.zip', 'duino-ride.exe', 'SHA256SUMS.txt')
 foreach ($name in $assetNames) {
     $path = Join-Path $dist $name
     if (-not (Test-Path $path)) { throw "Missing release asset: $path" }

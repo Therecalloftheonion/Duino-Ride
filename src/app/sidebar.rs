@@ -7,7 +7,7 @@ use super::theme::{font, mono, semibold, Palette};
 use super::widgets::{
     chip, icon_button, icon_text_button, pill, text_field, ButtonKind, InputKind,
 };
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use crate::model::{compare_versions, CorePlatform, Library};
 use crate::sketches::SketchTreeNode;
 use eframe::egui::{
@@ -46,7 +46,7 @@ enum LibAction {
     },
 }
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     // ==================================================================
     // Activity bar
     // ==================================================================
@@ -662,11 +662,9 @@ impl ArduinoRideApp {
                             .color(pal.text),
                     );
                     ui.label(
-                        RichText::new(
-                            "Type a library name above to search the Arduino Library Manager.",
-                        )
-                        .font(font(12.0))
-                        .color(pal.text_muted),
+                        RichText::new("Type a library name above to search the library index.")
+                            .font(font(12.0))
+                            .color(pal.text_muted),
                     );
                 });
                 return;
@@ -819,7 +817,7 @@ impl ArduinoRideApp {
                         ui.add_space(2.0);
                         ui.label(
                             RichText::new(
-                                "On-chip debugging is not available in this build of Arduino Ride. Use Verify and Upload, or open the Serial Monitor/Plotter to inspect your sketch at runtime.",
+                                "On-chip debugging is not available in this build of Duino Ride. Use Verify and Upload, or open the Serial Monitor/Plotter to inspect your sketch at runtime.",
                             )
                             .font(font(12.5))
                             .color(pal.text_muted),
@@ -1071,7 +1069,7 @@ impl ArduinoRideApp {
                     .inner_margin(Margin::same(10))
                     .show(ui, |ui| {
                         ui.label(
-                            RichText::new("Arduino CLI is required")
+                            RichText::new("The arduino-cli toolchain is required")
                                 .font(semibold(13.0))
                                 .color(pal.text),
                         );

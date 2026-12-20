@@ -1,39 +1,39 @@
-//! `arduino-ride-mcp` - Model Context Protocol server exposing the Arduino
-//! Ride AVR simulator to AI agents over stdio.
+//! `duino-ride-mcp` - Model Context Protocol server exposing the Duino Ride
+//! AVR simulator to AI agents over stdio.
 
-use arduino_ride::mcp::McpServer;
-use arduino_ride::sim::{ManagerOptions, SimManager};
+use duino_ride::mcp::McpServer;
+use duino_ride::sim::{ManagerOptions, SimManager};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 
-const USAGE: &str = r#"Arduino Ride AI Simulator - MCP server (stdio, JSON-RPC 2.0)
+const USAGE: &str = r#"Duino Ride AI Simulator - MCP server (stdio, JSON-RPC 2.0)
 
 Runs real Arduino sketches on a simulated AVR MCU so AI agents can see display
 screens, inject inputs and observe outputs. Add it to any MCP client (Claude
 Desktop/Code, Cursor, Codex, OpenCode, ...) as a stdio server.
 
 USAGE:
-    arduino-ride-mcp [OPTIONS]
+    duino-ride-mcp [OPTIONS]
 
 OPTIONS:
     --workspace <DIR>       Base folder for relative sketch/firmware/screenshot paths
-                            (default: current directory; env ARDUINO_RIDE_MCP_WORKSPACE)
-    --cli <PATH>            arduino-cli executable (default: Arduino Ride setting,
-                            env ARDUINO_CLI_PATH, bundled/next-to-exe/PATH search)
+                            (default: current directory; env DUINO_RIDE_MCP_WORKSPACE)
+    --cli <PATH>            arduino-cli executable (default: Duino Ride setting,
+                            env DUINO_CLI_PATH, bundled/next-to-exe/PATH search)
     --cli-config-dir <DIR>  Use arduino-cli's --config-dir with this folder
-                            (env ARDUINO_RIDE_MCP_CLI_CONFIG_DIR)
+                            (env DUINO_RIDE_MCP_CLI_CONFIG_DIR)
     --cli-config <FILE>     Use arduino-cli's --config-file with this YAML
-                            (env ARDUINO_RIDE_MCP_CLI_CONFIG / ARDUINO_RIDE_CLI_CONFIG)
-    --config-dir <DIR>      Arduino Ride config/settings folder
-                            (default: env ARDUINO_RIDE_CONFIG_DIR or the normal app config dir)
+                            (env DUINO_RIDE_MCP_CLI_CONFIG / DUINO_RIDE_CLI_CONFIG)
+    --config-dir <DIR>      Duino Ride config/settings folder
+                            (default: env DUINO_RIDE_CONFIG_DIR or the normal app config dir)
     --print-config          Print an MCP client configuration JSON block for this
                             executable (with the options above) and exit
     -h, --help              Show this help
     -V, --version           Show version
 
-By default the server reuses Arduino Ride's settings.json and managed
+By default the server reuses Duino Ride's settings.json and managed
 arduino-cli.yaml (so imported sketchbook, libraries, cores and board URLs are
 available to compiles). It speaks newline-delimited JSON-RPC on stdin/stdout;
 stdout is reserved for protocol messages.
@@ -41,14 +41,14 @@ stdout is reserved for protocol messages.
 Example MCP client entry:
     {
       "mcpServers": {
-        "arduino-ride": {
-          "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Arduino Ride\\arduino-ride-mcp.exe",
+        "duino-ride": {
+          "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Duino Ride\\duino-ride-mcp.exe",
           "args": []
         }
       }
     }
 
-Tools: arduino_ride_info, arduino_compile, sim_start, sim_run, sim_set_pin,
+Tools: duino_ride_info, duino_compile, sim_start, sim_run, sim_set_pin,
 sim_set_analog, sim_serial_send, sim_screenshot, sim_get_state, sim_get_serial,
 sim_attach_display, sim_reset, sim_stop.
 "#;
@@ -69,7 +69,7 @@ fn parse_args() -> Result<Option<ParsedArgs>, String> {
                 return Ok(None);
             }
             "-V" | "--version" => {
-                println!("arduino-ride-mcp {}", env!("CARGO_PKG_VERSION"));
+                println!("duino-ride-mcp {}", env!("CARGO_PKG_VERSION"));
                 return Ok(None);
             }
             "--workspace" => {
@@ -105,7 +105,7 @@ fn parse_args() -> Result<Option<ParsedArgs>, String> {
             "--print-config" => print_config = true,
             other => {
                 return Err(format!(
-                    "Unknown option: {other}\nRun `arduino-ride-mcp --help` for usage."
+                    "Unknown option: {other}\nRun `duino-ride-mcp --help` for usage."
                 ));
             }
         }
@@ -145,7 +145,7 @@ fn print_client_config(options: &ManagerOptions) -> Result<(), String> {
     push("--config-dir", &options.config_dir);
     let config = json!({
         "mcpServers": {
-            "arduino-ride": {
+            "duino-ride": {
                 "command": command,
                 "args": args,
             }
@@ -274,7 +274,7 @@ fn main() {
     let parsed = match parse_args() {
         Ok(v) => v,
         Err(e) => {
-            eprintln!("arduino-ride-mcp: {e}");
+            eprintln!("duino-ride-mcp: {e}");
             std::process::exit(2);
         }
     };
@@ -283,7 +283,7 @@ fn main() {
     };
     if parsed.print_config {
         if let Err(e) = print_client_config(&parsed.options) {
-            eprintln!("arduino-ride-mcp: {e}");
+            eprintln!("duino-ride-mcp: {e}");
             std::process::exit(1);
         }
         return;
@@ -291,7 +291,7 @@ fn main() {
     let manager = SimManager::new(parsed.options);
     let mut server = McpServer::new(manager);
     if let Err(e) = serve(&mut server) {
-        eprintln!("arduino-ride-mcp: stdio error: {e}");
+        eprintln!("duino-ride-mcp: stdio error: {e}");
         std::process::exit(1);
     }
 }

@@ -524,7 +524,7 @@ pub fn locate_cli(preferred: Option<&str>) -> Option<PathBuf> {
             return Some(path);
         }
     }
-    if let Ok(p) = std::env::var("ARDUINO_CLI_PATH") {
+    if let Ok(p) = std::env::var("DUINO_CLI_PATH") {
         let path = PathBuf::from(p.trim());
         if path.is_file() {
             return Some(path);
@@ -1875,7 +1875,7 @@ mod tests {
     #[test]
     fn write_cli_config_preserves_existing_keys() {
         let dir = std::env::temp_dir().join(format!(
-            "arduino-ride-cfg-{}-{}",
+            "duino-ride-cfg-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

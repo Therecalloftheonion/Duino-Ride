@@ -89,26 +89,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arduino-ride"
-version = "0.3.0"
-dependencies = [
- "arboard",
- "base64",
- "chrono",
- "directories",
- "eframe",
- "image",
- "litz-avr",
- "open",
- "regex",
- "rfd",
- "serde",
- "serde_json",
- "serde_yaml",
- "winreg",
-]
-
-[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -449,6 +429,26 @@ name = "dpi"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
+
+[[package]]
+name = "duino-ride"
+version = "0.4.0"
+dependencies = [
+ "arboard",
+ "base64",
+ "chrono",
+ "directories",
+ "eframe",
+ "image",
+ "litz-avr",
+ "open",
+ "regex",
+ "rfd",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "winreg",
+]
 
 [[package]]
 name = "ecolor"

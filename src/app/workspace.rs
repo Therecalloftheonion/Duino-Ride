@@ -1,11 +1,11 @@
 //! Central workspace: editor tabs, find/replace bar, code editor and welcome screen.
 
 use super::editor;
-use super::icons::{paint_arduino_logo, paint_icon, Icon};
+use super::icons::{paint_duino_logo, paint_icon, Icon};
 use super::state::*;
 use super::theme::{bold, font, semibold, Palette};
 use super::widgets::{chip, icon_button, icon_text_button, ButtonKind};
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, CornerRadius, Frame, Id, Key, Layout, Margin, Rect, RichText,
     ScrollArea, Sense, Stroke, TextEdit, Ui,
@@ -19,7 +19,7 @@ struct TabInfo {
     dirty: bool,
 }
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     pub fn render_workspace(&mut self, ui: &mut Ui) {
         let pal = self.palette.clone();
         let ctx = ui.ctx().clone();
@@ -685,22 +685,22 @@ impl ArduinoRideApp {
                         ui.vertical_centered(|ui| {
                             let (logo_rect, _) =
                                 ui.allocate_exact_size(vec2(96.0, 96.0), Sense::hover());
-                            paint_arduino_logo(ui.painter(), logo_rect.shrink(6.0), pal.accent);
+                            paint_duino_logo(ui.painter(), logo_rect.shrink(6.0), pal.accent);
                             ui.add_space(4.0);
                             ui.label(
-                                RichText::new("Arduino Ride")
+                                RichText::new("Duino Ride")
                                     .font(bold(30.0))
                                     .color(pal.text),
                             );
                             ui.label(
-                                RichText::new("A native Rust rewrite of the Arduino IDE 2.x")
+                                RichText::new("A native Rust IDE for Arduino-compatible boards")
                                     .font(font(14.5))
                                     .color(pal.text_muted),
                             );
                             if let Some(v) = &cli_version {
                                 ui.add_space(4.0);
                                 ui.label(
-                                    RichText::new(format!("Arduino CLI {v} connected"))
+                                    RichText::new(format!("Toolchain CLI {v} connected"))
                                         .font(semibold(12.0))
                                         .color(pal.success),
                                 );
@@ -718,7 +718,7 @@ impl ArduinoRideApp {
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.label(
-                                        RichText::new("Connect Arduino CLI to compile and upload")
+                                        RichText::new("Connect the Arduino CLI toolchain to compile and upload")
                                             .font(semibold(14.5))
                                             .color(pal.text),
                                     );

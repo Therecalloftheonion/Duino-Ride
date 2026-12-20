@@ -1,4 +1,4 @@
-//! Model Context Protocol (MCP) server for the Arduino Ride simulator.
+//! Model Context Protocol (MCP) server for the Duino Ride simulator.
 //!
 //! Implements the MCP JSON-RPC 2.0 surface over stdio (`initialize`, `ping`,
 //! `tools/list`, `tools/call`, plus harmless empty resources/prompts lists)
@@ -11,7 +11,7 @@ use serde_json::{json, Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const SERVER_NAME: &str = "arduino-ride-mcp";
+pub const SERVER_NAME: &str = "duino-ride-mcp";
 pub const DEFAULT_PROTOCOL_VERSION: &str = "2025-06-18";
 
 pub struct McpServer {
@@ -25,7 +25,7 @@ impl McpServer {
 
     pub fn instructions() -> String {
         [
-            "Arduino Ride AI Simulator: run real Arduino sketches on a simulated AVR microcontroller and observe what they do.",
+            "Duino Ride AI Simulator: run real Arduino sketches on a simulated AVR microcontroller and observe what they do.",
             "",
             "Typical loop:",
             "1. sim_start with a sketch folder/.ino (compiled by arduino-cli) or a prebuilt .hex, and a board such as arduino:avr:uno.",
@@ -35,7 +35,7 @@ impl McpServer {
             "",
             "Boards simulated: Arduino Uno, Nano and Pro Mini (ATmega328P), Mega 2560 (ATmega2560), Leonardo/Micro (ATmega32U4), ATtiny85. Displays: SSD1306 I2C OLED (auto-detected at 0x3C/0x3D), SH1106 OLED (attach explicitly), HD44780 character LCD on a PCF8574 I2C backpack (auto-detected; 16x2 by default, attach for 20x4).",
             "",
-            "Notes: sketches must compile for an AVR board; libraries must already be installed in the same arduino-cli environment (via Arduino IDE/Ride Library Manager or `arduino-cli lib install`). Sketch paths may be absolute or relative to the server workspace/sketchbook. The emulator runs roughly 2-3x faster than real-time; interrupts, timers, Serial, I2C and GPIO are emulated at instruction level. WiFi/Bluetooth, ESP32/SAMD/RP2040 boards, hardware debuggers and SPI TFT/NeoPixel peripherals are not simulated. All tool results are JSON text; sim_screenshot also returns MCP image content blocks.",
+            "Notes: sketches must compile for an AVR board; libraries must already be installed in the same arduino-cli environment (via Duino Ride's Library Manager, the original Arduino IDE's Library Manager, or `arduino-cli lib install`). Sketch paths may be absolute or relative to the server workspace/sketchbook. The emulator runs roughly 2-3x faster than real-time; interrupts, timers, Serial, I2C and GPIO are emulated at instruction level. WiFi/Bluetooth, ESP32/SAMD/RP2040 boards, hardware debuggers and SPI TFT/NeoPixel peripherals are not simulated. All tool results are JSON text; sim_screenshot also returns MCP image content blocks.",
         ]
         .join("\n")
     }
@@ -93,7 +93,7 @@ impl McpServer {
                     },
                     "serverInfo": {
                         "name": SERVER_NAME,
-                        "title": "Arduino Ride AI Simulator",
+                        "title": "Duino Ride AI Simulator",
                         "version": env!("CARGO_PKG_VERSION"),
                     },
                     "instructions": Self::instructions(),
@@ -170,8 +170,8 @@ impl McpServer {
         };
 
         match name {
-            "arduino_ride_info" => Ok(text_result(&self.manager.info())),
-            "arduino_compile" => Ok(match self.tool_compile(&args) {
+            "duino_ride_info" => Ok(text_result(&self.manager.info())),
+            "duino_compile" => Ok(match self.tool_compile(&args) {
                 Ok(v) => text_result(&v),
                 Err(e) => error_result(&e.message, e.data.as_ref()),
             }),
@@ -267,7 +267,7 @@ impl McpServer {
             if let Some(obj) = value.as_object_mut() {
                 obj.insert(
                     "hint".into(),
-                    json!("Fix the diagnostics above and call arduino_compile again, or start the simulation with sim_start once compilation succeeds."),
+                    json!("Fix the diagnostics above and call duino_compile again, or start the simulation with sim_start once compilation succeeds."),
                 );
             }
         }
@@ -644,8 +644,8 @@ fn screenshot_paths(base: &Path, count: usize) -> Vec<PathBuf> {
 
 fn tool_names() -> Vec<&'static str> {
     vec![
-        "arduino_ride_info",
-        "arduino_compile",
+        "duino_ride_info",
+        "duino_compile",
         "sim_start",
         "sim_run",
         "sim_set_pin",
@@ -680,21 +680,21 @@ fn pin_schema(description: &str) -> Value {
 fn tools() -> Vec<Value> {
     vec![
         json!({
-            "name": "arduino_ride_info",
-            "title": "Arduino Ride simulator info",
+            "name": "duino_ride_info",
+            "title": "Duino Ride simulator info",
             "description": "Report whether arduino-cli is available (path + version), the active simulation sessions, configured paths, supported boards and simulated displays/peripherals. Call this first if another tool says arduino-cli or a board is missing.",
             "inputSchema": { "type": "object", "properties": {} },
             "annotations": { "readOnlyHint": true, "openWorldHint": false }
         }),
         json!({
-            "name": "arduino_compile",
+            "name": "duino_compile",
             "title": "Compile Arduino sketch",
             "description": "Compile an Arduino sketch for an AVR board with arduino-cli without starting a simulation. Returns success, diagnostics with file/line, flash/RAM usage and the .hex path. Use it to iterate on compile errors before sim_start.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "sketch": { "type": "string", "description": "Sketch folder or .ino file. Relative paths resolve from the MCP workspace, then the sketchbook." },
-                    "fqbn": { "type": "string", "description": "Board FQBN or alias: uno, nano, pro, mega, leonardo, micro, or a full FQBN like arduino:avr:uno. Defaults to the last board used in Arduino Ride if supported, else arduino:avr:uno." },
+                    "fqbn": { "type": "string", "description": "Board FQBN or alias: uno, nano, pro, mega, leonardo, micro, or a full FQBN like arduino:avr:uno. Defaults to the last board used in Duino Ride if supported, else arduino:avr:uno." },
                     "board_options": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Optional arduino-cli board options, e.g. {\"cpu\":\"atmega328old\"}." },
                     "clean": { "type": "boolean", "description": "Rebuild from scratch instead of using cached objects (default false)." },
                     "warnings": { "type": "string", "enum": ["none", "default", "more", "all"], "description": "Compiler warning level." }
@@ -710,9 +710,9 @@ fn tools() -> Vec<Value> {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "sketch": { "type": "string", "description": "Sketch folder or .ino file to compile and simulate. Optional when `firmware` is given; defaults to the last sketch opened in Arduino Ride." },
+                    "sketch": { "type": "string", "description": "Sketch folder or .ino file to compile and simulate. Optional when `firmware` is given; defaults to the last sketch opened in Duino Ride." },
                     "firmware": { "type": "string", "description": "Path to a prebuilt .hex or .bin firmware image to load instead of compiling (ELF is not supported)." },
-                    "fqbn": { "type": "string", "description": "Board FQBN or alias (uno, nano, pro, mega, leonardo, micro). Defaults to the last supported board in Arduino Ride, else arduino:avr:uno. Required to match the firmware if you pass `firmware` explicitly for a non-Uno board." },
+                    "fqbn": { "type": "string", "description": "Board FQBN or alias (uno, nano, pro, mega, leonardo, micro). Defaults to the last supported board in Duino Ride, else arduino:avr:uno. Required to match the firmware if you pass `firmware` explicitly for a non-Uno board." },
                     "name": { "type": "string", "description": "Optional session id (letters/digits); auto-named sim1, sim2, ... when omitted." },
                     "displays": {
                         "type": "array",
@@ -901,7 +901,7 @@ mod tests {
 
     fn test_server() -> McpServer {
         let dir = std::env::temp_dir().join(format!(
-            "arduino-ride-mcp-test-{}-{}",
+            "duino-ride-mcp-test-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -995,12 +995,12 @@ mod tests {
     fn info_tool_and_sim_run_without_session_return_useful_results() {
         let mut server = test_server();
         let info = server
-            .handle(json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"arduino_ride_info","arguments":{}}}))
+            .handle(json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"duino_ride_info","arguments":{}}}))
             .unwrap();
         assert_eq!(info["result"]["isError"], false);
         let text = info["result"]["content"][0]["text"].as_str().unwrap();
         let parsed: Value = serde_json::from_str(text).unwrap();
-        assert_eq!(parsed["server"], "arduino-ride-mcp");
+        assert_eq!(parsed["server"], "duino-ride-mcp");
         assert!(parsed["simulator"]["supported_boards"].is_array());
         assert!(parsed["simulator"]["displays"].is_array());
         assert!(parsed["active_sessions"].as_array().unwrap().is_empty());

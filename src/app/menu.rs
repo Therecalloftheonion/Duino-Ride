@@ -1,11 +1,13 @@
 //! Main menu bar: File, Edit, Sketch, Tools and Help.
 
 use super::state::{PendingAction, SidebarView};
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use crate::model::Library;
 use crate::sketches::{ExampleGroup, SketchTreeNode};
 use eframe::egui::{self, Button, Context, RichText, Ui};
 
+const DUINO_REPO: &str = "https://github.com/Therecalloftheonion/Duino-Ride";
+const MCP_GUIDE: &str = "https://github.com/Therecalloftheonion/Duino-Ride/blob/main/docs/mcp.md";
 const DOCS: &str = "https://docs.arduino.cc";
 const GETTING_STARTED: &str =
     "https://docs.arduino.cc/software/ide-v2/tutorials/getting-started-ide-v2/";
@@ -40,7 +42,7 @@ fn collect_sketches(node: &SketchTreeNode, out: &mut Vec<(String, std::path::Pat
     }
 }
 
-fn menu_example_group(ui: &mut Ui, app: &mut ArduinoRideApp, group: &ExampleGroup, ctx: &Context) {
+fn menu_example_group(ui: &mut Ui, app: &mut DuinoRideApp, group: &ExampleGroup, ctx: &Context) {
     for child in &group.children {
         let label = child.name.clone();
         let child_clone = child.clone();
@@ -60,7 +62,7 @@ fn menu_example_group(ui: &mut Ui, app: &mut ArduinoRideApp, group: &ExampleGrou
     }
 }
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     pub fn render_menu_bar(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         let has_sketch = self.sketch.is_some();
@@ -143,7 +145,7 @@ impl ArduinoRideApp {
                         });
                     }
                     if !platform_libs.is_empty() {
-                        ui.menu_button(submenu_label("Examples from Arduino libraries"), |ui| {
+                        ui.menu_button(submenu_label("Examples from installed libraries"), |ui| {
                             for lib in &platform_libs {
                                 let group = lib.clone();
                                 ui.menu_button(submenu_label(&group.name), |ui| {
@@ -528,6 +530,15 @@ impl ArduinoRideApp {
             // ---------------- Help ------------------------------------
             ui.menu_button("Help", |ui| {
                 ui.set_min_width(240.0);
+                if item(ui, "Duino Ride Guide", "", true) {
+                    ui.close();
+                    let _ = open::that(DUINO_REPO);
+                }
+                if item(ui, "AI Simulator (MCP) Guide", "", true) {
+                    ui.close();
+                    let _ = open::that(MCP_GUIDE);
+                }
+                ui.separator();
                 if item(ui, "Getting Started", "", true) {
                     ui.close();
                     let _ = open::that(GETTING_STARTED);
@@ -548,7 +559,7 @@ impl ArduinoRideApp {
                     ui.close();
                     let _ = open::that(FAQ);
                 }
-                if item(ui, "Visit Arduino.cc", "", true) {
+                if item(ui, "Upstream Website", "", true) {
                     ui.close();
                     let _ = open::that(ARDUINO_CC);
                 }
@@ -557,12 +568,12 @@ impl ArduinoRideApp {
                     let _ = open::that(PRIVACY);
                 }
                 ui.separator();
-                if item(ui, "Arduino Documentation", "", true) {
+                if item(ui, "Upstream Documentation", "", true) {
                     ui.close();
                     let _ = open::that(DOCS);
                 }
                 ui.separator();
-                if item(ui, "About Arduino Ride", "", true) {
+                if item(ui, "About Duino Ride", "", true) {
                     ui.close();
                     self.open_about_dialog();
                 }

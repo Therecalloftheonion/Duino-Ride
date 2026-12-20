@@ -4,7 +4,7 @@
 //! The vendored Litz core numbers ATmega328P pins using the Arduino Uno header
 //! (D0..D19) and the other parts using `port position * 8 + bit`. This module
 //! translates Arduino digital/analog pin numbers into that host numbering for
-//! the boards Arduino Ride can simulate.
+//! the boards Duino Ride can simulate.
 
 use litz_avr::{Device, PinNumbering, ATMEGA2560, ATMEGA328P, ATMEGA32U4, ATTINY85};
 use serde_json::Value;
@@ -37,7 +37,7 @@ const LEONARDO_PWM: &[u8] = &[3, 5, 6, 9, 10, 11, 13];
 
 static BOARD_UNO: BoardSpec = BoardSpec {
     id: "uno",
-    name: "Arduino Uno",
+    name: "Uno",
     device: &ATMEGA328P,
     family: ChipFamily::Mega328,
     max_pin: 19,
@@ -49,7 +49,7 @@ static BOARD_UNO: BoardSpec = BoardSpec {
 
 static BOARD_NANO: BoardSpec = BoardSpec {
     id: "nano",
-    name: "Arduino Nano",
+    name: "Nano",
     device: &ATMEGA328P,
     family: ChipFamily::Mega328,
     max_pin: 21,
@@ -61,7 +61,7 @@ static BOARD_NANO: BoardSpec = BoardSpec {
 
 static BOARD_PRO: BoardSpec = BoardSpec {
     id: "pro",
-    name: "Arduino Pro Mini",
+    name: "Pro Mini",
     device: &ATMEGA328P,
     family: ChipFamily::Mega328,
     max_pin: 21,
@@ -73,7 +73,7 @@ static BOARD_PRO: BoardSpec = BoardSpec {
 
 static BOARD_MEGA: BoardSpec = BoardSpec {
     id: "mega",
-    name: "Arduino Mega 2560",
+    name: "Mega 2560",
     device: &ATMEGA2560,
     family: ChipFamily::Mega2560,
     max_pin: 69,
@@ -85,7 +85,7 @@ static BOARD_MEGA: BoardSpec = BoardSpec {
 
 static BOARD_LEONARDO: BoardSpec = BoardSpec {
     id: "leonardo",
-    name: "Arduino Leonardo",
+    name: "Leonardo",
     device: &ATMEGA32U4,
     family: ChipFamily::Mega32U4,
     max_pin: 30,
@@ -97,7 +97,7 @@ static BOARD_LEONARDO: BoardSpec = BoardSpec {
 
 static BOARD_MICRO: BoardSpec = BoardSpec {
     id: "micro",
-    name: "Arduino Micro",
+    name: "Micro",
     device: &ATMEGA32U4,
     family: ChipFamily::Mega32U4,
     max_pin: 30,

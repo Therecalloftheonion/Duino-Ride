@@ -1,11 +1,11 @@
-//! Arduino Ride quick setup — a self-contained installer and importer.
+//! Duino Ride quick setup — a self-contained installer and importer.
 //!
-//! Embeds the Arduino Ride executable, Arduino CLI, examples and docs, copies
+//! Embeds the Duino Ride executable, Arduino CLI, examples and docs, copies
 //! them into the install folder, imports settings/libraries/cores from an
 //! existing Arduino IDE and can optionally uninstall the original IDE app.
 
-use arduino_ride::migrate::{self, MigrationPlan};
-use arduino_ride::settings::{self, Settings};
+use duino_ride::migrate::{self, MigrationPlan};
+use duino_ride::settings::{self, Settings};
 use std::env;
 use std::fs;
 use std::io::{self, Write};
@@ -18,8 +18,8 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-const APP_EXE: &[u8] = include_bytes!("../../dist/arduino-ride.exe");
-const MCP_EXE: &[u8] = include_bytes!("../../dist/ArduinoRide-MCP.exe");
+const APP_EXE: &[u8] = include_bytes!("../../dist/duino-ride.exe");
+const MCP_EXE: &[u8] = include_bytes!("../../dist/DuinoRide-MCP.exe");
 const CLI_EXE: &[u8] = include_bytes!("../../tools/arduino-cli/arduino-cli.exe");
 const README_MD: &str = include_str!("../../README.md");
 const MCP_MD: &str = include_str!("../../docs/mcp.md");
@@ -161,19 +161,19 @@ fn parse_args() -> Result<Args, String> {
 
 fn help_text() -> String {
     format!(
-        r#"Arduino Ride {VERSION} - Quick Setup
+        r#"Duino Ride {VERSION} - Quick Setup
 
-Installs Arduino Ride (with bundled Arduino CLI, examples and the Arduino
-Ride AI MCP server for hardware simulation), imports your existing Arduino IDE
+Installs Duino Ride (with bundled CLI toolchain, examples and the Duino Ride
+AI MCP server for hardware simulation), imports your existing Arduino IDE
 settings, sketches, libraries, cores and board URLs, and lets you keep both
 IDEs or uninstall the original Arduino IDE application.
 
 USAGE:
-    ArduinoRide-Setup.exe [OPTIONS]
+    DuinoRide-Setup.exe [OPTIONS]
 
 OPTIONS:
     -s, --silent                 Unattended install (no prompts)
-        --install-dir <DIR>      Install folder (default: %LOCALAPPDATA%\Programs\Arduino Ride)
+        --install-dir <DIR>      Install folder (default: %LOCALAPPDATA%\Programs\Duino Ride)
         --import                 Import the existing Arduino IDE setup (default)
         --no-import              Do not import settings/libraries/cores
         --keep-both              Keep the original Arduino IDE installed (default)
@@ -181,7 +181,7 @@ OPTIONS:
                                  sketchbook, libraries and cores are always kept
         --original-ide-path <DIR>  Portable Arduino IDE folder to detect/uninstall
         --no-shell-integration   Do not create shortcuts or an uninstall registry entry
-        --launch / --no-launch   Launch Arduino Ride after installing
+        --launch / --no-launch   Launch Duino Ride after installing
     -h, --help                   Show this help
     -V, --version                Show version
 "#
@@ -191,16 +191,16 @@ OPTIONS:
 fn default_install_dir() -> PathBuf {
     if cfg!(windows) {
         if let Some(local) = env::var_os("LOCALAPPDATA") {
-            return PathBuf::from(local).join("Programs").join("Arduino Ride");
+            return PathBuf::from(local).join("Programs").join("Duino Ride");
         }
     }
     if let Some(home) = env::var_os("HOME").or_else(|| env::var_os("USERPROFILE")) {
         return PathBuf::from(home)
             .join(".local")
             .join("share")
-            .join("Arduino Ride");
+            .join("Duino Ride");
     }
-    PathBuf::from("Arduino Ride")
+    PathBuf::from("Duino Ride")
 }
 
 fn prompt(question: &str, default_yes: bool) -> Result<bool, String> {
@@ -286,16 +286,16 @@ fn install_files(install_dir: &Path) -> Result<(), String> {
         )
     })?;
     let exe_path = install_dir.join(if cfg!(windows) {
-        "arduino-ride.exe"
+        "duino-ride.exe"
     } else {
-        "arduino-ride"
+        "duino-ride"
     });
     write_file(&exe_path, APP_EXE)?;
     write_file(
         &install_dir.join(if cfg!(windows) {
-            "arduino-ride-mcp.exe"
+            "duino-ride-mcp.exe"
         } else {
-            "arduino-ride-mcp"
+            "duino-ride-mcp"
         }),
         MCP_EXE,
     )?;
@@ -353,14 +353,14 @@ fn write_uninstaller(install_dir: &Path) -> Result<(), String> {
     let dir = install_dir.to_string_lossy().replace('/', "\\");
     let dir_ps = ps_single_quote(&dir);
     let script = format!(
-        r#"# Removes Arduino Ride. Your Arduino sketchbook, libraries and cores are NOT touched.
+        r#"# Removes Duino Ride. Your Arduino sketchbook, libraries and cores are NOT touched.
 $ErrorActionPreference = 'SilentlyContinue'
 $dir = '{dir_ps}'
 $desktop = [Environment]::GetFolderPath('Desktop')
-Remove-Item (Join-Path $desktop 'Arduino Ride.lnk') -Force
-$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Arduino Ride.lnk'
+Remove-Item (Join-Path $desktop 'Duino Ride.lnk') -Force
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Duino Ride.lnk'
 Remove-Item $startMenu -Force
-Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ArduinoRide' -Recurse -Force
+Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DuinoRide' -Recurse -Force
 Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', ('timeout /t 1 /nobreak >nul & rmdir /s /q "' + $dir + '"') -WindowStyle Hidden
 "#,
         dir_ps = dir_ps
@@ -370,19 +370,19 @@ Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', ('timeout /t 1 /nobreak >n
 
 #[cfg(windows)]
 fn create_shortcuts(install_dir: &Path) -> Result<(), String> {
-    let exe = install_dir.join("arduino-ride.exe");
+    let exe = install_dir.join("duino-ride.exe");
     let script = r#"$ErrorActionPreference = 'Stop'
 $ws = New-Object -ComObject WScript.Shell
-function New-ArduinoRideShortcut([string]$path) {
+function New-DuinoRideShortcut([string]$path) {
   $s = $ws.CreateShortcut($path)
-  $s.TargetPath = $env:ARDUINO_RIDE_LNK_TARGET
-  $s.WorkingDirectory = $env:ARDUINO_RIDE_LNK_WORKDIR
-  $s.IconLocation = "$env:ARDUINO_RIDE_LNK_TARGET,0"
-  $s.Description = 'Arduino Ride'
+  $s.TargetPath = $env:DUINO_RIDE_LNK_TARGET
+  $s.WorkingDirectory = $env:DUINO_RIDE_LNK_WORKDIR
+  $s.IconLocation = "$env:DUINO_RIDE_LNK_TARGET,0"
+  $s.Description = 'Duino Ride'
   $s.Save()
 }
-New-ArduinoRideShortcut (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Arduino Ride.lnk')
-New-ArduinoRideShortcut (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Arduino Ride.lnk')
+New-DuinoRideShortcut (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Duino Ride.lnk')
+New-DuinoRideShortcut (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Duino Ride.lnk')
 "#;
     let mut cmd = Command::new("powershell.exe");
     cmd.args([
@@ -392,8 +392,8 @@ New-ArduinoRideShortcut (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Pr
         "-Command",
         script,
     ])
-    .env("ARDUINO_RIDE_LNK_TARGET", &exe)
-    .env("ARDUINO_RIDE_LNK_WORKDIR", install_dir)
+    .env("DUINO_RIDE_LNK_TARGET", &exe)
+    .env("DUINO_RIDE_LNK_WORKDIR", install_dir)
     .stdout(std::process::Stdio::null())
     .stderr(std::process::Stdio::null());
     cmd.creation_flags(CREATE_NO_WINDOW);
@@ -418,19 +418,19 @@ fn register_uninstall(install_dir: &Path) -> Result<(), String> {
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let (key, _) = hkcu
-        .create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\ArduinoRide")
+        .create_subkey(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\DuinoRide")
         .map_err(|e| format!("Could not create uninstall registry key: {e}"))?;
-    let exe = install_dir.join("arduino-ride.exe");
+    let exe = install_dir.join("duino-ride.exe");
     let uninstall_ps1 = install_dir.join("uninstall.ps1");
     let uninstall_cmd = format!(
         "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{}\"",
         uninstall_ps1.display()
     );
-    key.set_value("DisplayName", &"Arduino Ride".to_owned())
+    key.set_value("DisplayName", &"Duino Ride".to_owned())
         .map_err(|e| e.to_string())?;
     key.set_value("DisplayVersion", &VERSION.to_owned())
         .map_err(|e| e.to_string())?;
-    key.set_value("Publisher", &"Arduino Ride".to_owned())
+    key.set_value("Publisher", &"Duino Ride".to_owned())
         .map_err(|e| e.to_string())?;
     key.set_value(
         "InstallLocation",
@@ -492,9 +492,9 @@ fn run_import(plan: &MigrationPlan, do_import: bool) -> Result<Option<String>, S
 
 fn launch_app(install_dir: &Path) -> Result<(), String> {
     let exe = if cfg!(windows) {
-        install_dir.join("arduino-ride.exe")
+        install_dir.join("duino-ride.exe")
     } else {
-        install_dir.join("arduino-ride")
+        install_dir.join("duino-ride")
     };
     #[cfg(windows)]
     {
@@ -521,12 +521,12 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     if args.show_version {
-        println!("Arduino Ride setup {VERSION}");
+        println!("Duino Ride setup {VERSION}");
         return Ok(());
     }
     if !args.silent {
         println!("============================================================");
-        println!("  Arduino Ride {VERSION} - Quick Setup");
+        println!("  Duino Ride {VERSION} - Quick Setup");
         println!("============================================================");
         println!();
     }
@@ -580,7 +580,7 @@ fn run() -> Result<(), String> {
     let install_dir = args.install_dir.clone().unwrap_or_else(default_install_dir);
     if !args.silent {
         let answer = prompt(
-            &format!("Install Arduino Ride to \"{}\"?", install_dir.display()),
+            &format!("Install Duino Ride to \"{}\"?", install_dir.display()),
             true,
         )?;
         if !answer {
@@ -592,7 +592,7 @@ fn run() -> Result<(), String> {
     // ---- Install files ----------------------------------------------------
     if !args.silent {
         println!();
-        println!("[1/5] Copying Arduino Ride, Arduino CLI and examples...");
+        println!("[1/5] Copying Duino Ride, Arduino CLI and examples...");
     }
     install_files(&install_dir)?;
 
@@ -621,7 +621,7 @@ fn run() -> Result<(), String> {
             shell_warning = Some(e);
         }
         if !args.silent {
-            println!("[4/5] Registering Arduino Ride in Apps & Features...");
+            println!("[4/5] Registering Duino Ride in Apps & Features...");
         }
     } else if !args.silent {
         println!("[3/5] Skipping shortcuts (--no-shell-integration).");
@@ -652,14 +652,14 @@ fn run() -> Result<(), String> {
 
     if !args.silent {
         println!();
-        println!("Arduino Ride {VERSION} installed successfully.");
+        println!("Duino Ride {VERSION} installed successfully.");
         println!(
             "  App:      {}",
-            install_dir.join("arduino-ride.exe").display()
+            install_dir.join("duino-ride.exe").display()
         );
         println!(
             "  AI MCP:   {}  (see docs\\mcp.md, --print-config)",
-            install_dir.join("arduino-ride-mcp.exe").display()
+            install_dir.join("duino-ride-mcp.exe").display()
         );
         println!(
             "  CLI:      {}",
@@ -683,11 +683,11 @@ fn run() -> Result<(), String> {
     let should_launch = if args.silent {
         should_launch
     } else {
-        prompt("Launch Arduino Ride now?", true)?
+        prompt("Launch Duino Ride now?", true)?
     };
     if should_launch {
         if let Err(e) = launch_app(&install_dir) {
-            eprintln!("Could not launch Arduino Ride: {e}");
+            eprintln!("Could not launch Duino Ride: {e}");
         }
     }
 

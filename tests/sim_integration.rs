@@ -1,11 +1,11 @@
 //! Integration tests for the Arduino simulation + MCP server against a real
 //! `arduino-cli` toolchain (with the `arduino:avr` core, Adafruit SSD1306 and
-//! LiquidCrystal I2C installed). Skipped unless `ARDUINO_RIDE_TEST_CLI` and
-//! `ARDUINO_RIDE_TEST_CONFIG_DIR` are set by `scripts/integration-test.ps1`.
+//! LiquidCrystal I2C installed). Skipped unless `DUINO_RIDE_TEST_CLI` and
+//! `DUINO_RIDE_TEST_CONFIG_DIR` are set by `scripts/integration-test.ps1`.
 
-use arduino_ride::mcp::McpServer;
-use arduino_ride::sim::{ManagerOptions, SimManager};
 use base64::Engine as _;
+use duino_ride::mcp::McpServer;
+use duino_ride::sim::{ManagerOptions, SimManager};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,13 +19,13 @@ struct Harness {
 
 impl Harness {
     fn new(tag: &str) -> Option<Self> {
-        let cli = std::env::var("ARDUINO_RIDE_TEST_CLI").ok()?;
-        let cli_config_dir = std::env::var("ARDUINO_RIDE_TEST_CONFIG_DIR").ok()?;
+        let cli = std::env::var("DUINO_RIDE_TEST_CLI").ok()?;
+        let cli_config_dir = std::env::var("DUINO_RIDE_TEST_CONFIG_DIR").ok()?;
         if !Path::new(&cli).is_file() {
             return None;
         }
         let root = std::env::temp_dir().join(format!(
-            "arduino-ride-sim-it-{tag}-{}-{}",
+            "duino-ride-sim-it-{tag}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -105,7 +105,7 @@ fn png_bytes_from_tool_result(result: &Value) -> Vec<u8> {
 #[test]
 fn sim_runs_gpio_serial_analog_pwm_and_reset() {
     let Some(mut h) = Harness::new("io") else {
-        eprintln!("skipping: set ARDUINO_RIDE_TEST_CLI and ARDUINO_RIDE_TEST_CONFIG_DIR");
+        eprintln!("skipping: set DUINO_RIDE_TEST_CLI and DUINO_RIDE_TEST_CONFIG_DIR");
         return;
     };
     let sketch = h.sketch(
@@ -246,7 +246,7 @@ void loop() {
 #[test]
 fn sim_captures_oled_and_lcd_screens() {
     let Some(mut h) = Harness::new("screens") else {
-        eprintln!("skipping: set ARDUINO_RIDE_TEST_CLI and ARDUINO_RIDE_TEST_CONFIG_DIR");
+        eprintln!("skipping: set DUINO_RIDE_TEST_CLI and DUINO_RIDE_TEST_CONFIG_DIR");
         return;
     };
     let oled_sketch = h.sketch(
@@ -363,7 +363,7 @@ void loop() {}
 #[test]
 fn sim_runs_leonardo_usb_serial_analog_and_pwm() {
     let Some(mut h) = Harness::new("leonardo") else {
-        eprintln!("skipping: set ARDUINO_RIDE_TEST_CLI and ARDUINO_RIDE_TEST_CONFIG_DIR");
+        eprintln!("skipping: set DUINO_RIDE_TEST_CLI and DUINO_RIDE_TEST_CONFIG_DIR");
         return;
     };
     let sketch = h.sketch(
@@ -432,7 +432,7 @@ void loop() {
 #[test]
 fn sim_reports_compile_errors_before_starting() {
     let Some(mut h) = Harness::new("errors") else {
-        eprintln!("skipping: set ARDUINO_RIDE_TEST_CLI and ARDUINO_RIDE_TEST_CONFIG_DIR");
+        eprintln!("skipping: set DUINO_RIDE_TEST_CLI and DUINO_RIDE_TEST_CONFIG_DIR");
         return;
     };
     let sketch = h.sketch(
@@ -442,7 +442,7 @@ fn sim_reports_compile_errors_before_starting() {
 
     let (err, compile, _) = h.tool(
         1,
-        "arduino_compile",
+        "duino_compile",
         json!({"sketch": sketch.to_string_lossy(), "fqbn": "uno"}),
     );
     assert!(!err, "compile tool itself should not fail");

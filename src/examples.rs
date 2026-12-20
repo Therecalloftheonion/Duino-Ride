@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default)]
 pub struct ExamplesCatalog {
-    /// `File > Examples > Built-in examples` (shipped with Arduino Ride).
+    /// `File > Examples > Built-in examples` (shipped with Duino Ride).
     pub builtin: Option<ExampleGroup>,
     /// Examples shipped inside installed platform libraries (EEPROM, Wire, ...).
     pub platform_libraries: Vec<ExampleGroup>,
@@ -152,7 +152,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "arduino-ride-examples-{tag}-{}-{}",
+            "duino-ride-examples-{tag}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

@@ -1,22 +1,22 @@
-//! Arduino Ride desktop entry point.
+//! Duino Ride desktop entry point.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use arduino_ride::app::ArduinoRideApp;
-use arduino_ride::settings::Settings;
+use duino_ride::app::DuinoRideApp;
+use duino_ride::settings::Settings;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
     let settings =
-        Settings::load_or_default(&arduino_ride::settings::config_dir().join("settings.json"));
+        Settings::load_or_default(&duino_ride::settings::config_dir().join("settings.json"));
     let width = settings.window_width.clamp(960.0, 10000.0);
     let height = settings.window_height.clamp(620.0, 10000.0);
 
     let icon = make_icon(128);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Arduino Ride")
-            .with_app_id("arduino-ride")
+            .with_title("Duino Ride")
+            .with_app_id("duino-ride")
             .with_inner_size([width, height])
             .with_min_inner_size([980.0, 640.0])
             .with_icon(icon),
@@ -25,10 +25,10 @@ fn main() -> eframe::Result<()> {
 
     let initial_path = std::env::args_os().nth(1).map(std::path::PathBuf::from);
     eframe::run_native(
-        "Arduino Ride",
+        "Duino Ride",
         options,
         Box::new(move |cc| {
-            Ok(Box::new(ArduinoRideApp::new_with_sketch(
+            Ok(Box::new(DuinoRideApp::new_with_sketch(
                 cc,
                 initial_path.clone(),
             )))
@@ -36,77 +36,33 @@ fn main() -> eframe::Result<()> {
     )
 }
 
-/// Draws the application icon in code: a teal rounded square with the white
-/// Arduino-style infinity mark (plus and minus signs inside the loops).
+/// Draws the Duino Ride application icon in code: a teal rounded square with
+/// a white "D" bowl and stem enclosing a forward play triangle.
 fn make_icon(size: u32) -> egui::IconData {
     let mut rgba = vec![0u8; (size * size * 4) as usize];
     let s = size as f32;
-
-    // Sample the lemniscate-like Arduino curve once.
-    let mut curve: Vec<(f32, f32)> = Vec::new();
-    for i in 0..=400 {
-        let t = i as f32 / 400.0 * std::f32::consts::TAU;
-        let d = 1.0 + (t.sin() * t.sin());
-        let x = 0.32 * t.cos() / d;
-        let y = 0.36 * t.sin() * t.cos() / d;
-        curve.push((x, y));
-    }
-    let line = |x1: f32, y1: f32, x2: f32, y2: f32, pts: &mut Vec<(f32, f32)>| {
-        for i in 0..=24 {
-            let t = i as f32 / 24.0;
-            pts.push((x1 + (x2 - x1) * t, y1 + (y2 - y1) * t));
-        }
-    };
-    let mut white_pts = curve.clone();
-    // Plus inside the left loop
-    line(-0.245, 0.0, -0.105, 0.0, &mut white_pts);
-    line(-0.175, -0.07, -0.175, 0.07, &mut white_pts);
-    // Minus inside the right loop
-    line(0.105, 0.0, 0.245, 0.0, &mut white_pts);
-
     let teal = [0x00u8, 0x81, 0x84];
+    let samples = 4u32;
+    let inv_samples = 1.0 / (samples * samples) as f32;
     for y in 0..size {
         for x in 0..size {
-            // Normalized coordinates in [-1, 1], y pointing down.
-            let nx = (x as f32 + 0.5) / s * 2.0 - 1.0;
-            let ny = (y as f32 + 0.5) / s * 2.0 - 1.0;
-            // Rounded-square mask.
-            let q = 0.82f32;
-            let r = 0.22f32;
-            let dx = (nx.abs() - (q - r)).max(0.0);
-            let dy = (ny.abs() - (q - r)).max(0.0);
-            let in_bg = dx * dx + dy * dy <= r * r && nx.abs() <= q && ny.abs() <= q;
-            let mut color = [0u8, 0, 0, 0];
-            if in_bg {
-                let mut best = f32::MAX;
-                for (px, py) in &white_pts {
-                    let ddx = (nx - *px) * 1.05;
-                    let ddy = ny - *py;
-                    let d2 = ddx * ddx + ddy * ddy;
-                    if d2 < best {
-                        best = d2;
+            let mut acc = [0f32; 4];
+            for sy in 0..samples {
+                for sx in 0..samples {
+                    let fx = (x as f32 + (sx as f32 + 0.5) / samples as f32) / s;
+                    let fy = (y as f32 + (sy as f32 + 0.5) / samples as f32) / s;
+                    let nx = fx * 2.0 - 1.0;
+                    let ny = fy * 2.0 - 1.0;
+                    let c = icon_sample(nx, ny, teal);
+                    for k in 0..4 {
+                        acc[k] += c[k] * inv_samples;
                     }
                 }
-                let dist = best.sqrt();
-                // Anti-aliased white mark.
-                let mark = (0.062 - dist) / 0.016;
-                let mark = mark.clamp(0.0, 1.0);
-                // Slight vertical highlight for a polished look.
-                let shade = 1.0 - 0.10 * ((ny + 0.8) / 1.6).clamp(0.0, 1.0);
-                let bg = [
-                    (teal[0] as f32 * shade) as u8,
-                    ((teal[1] as f32 + 12.0) * shade).min(255.0) as u8,
-                    ((teal[2] as f32 + 12.0) * shade).min(255.0) as u8,
-                ];
-                color = [
-                    (bg[0] as f32 * (1.0 - mark) + 255.0 * mark) as u8,
-                    (bg[1] as f32 * (1.0 - mark) + 255.0 * mark) as u8,
-                    (bg[2] as f32 * (1.0 - mark) + 255.0 * mark) as u8,
-                    255,
-                ];
             }
             let idx = ((y * size + x) * 4) as usize;
-            rgba[idx..idx + 4].copy_from_slice(&color);
+            for k in 0..4 {
+                rgba[idx + k] = acc[k].round().clamp(0.0, 255.0) as u8;
+            }
         }
     }
     egui::IconData {
@@ -114,4 +70,74 @@ fn make_icon(size: u32) -> egui::IconData {
         width: size,
         height: size,
     }
+}
+
+fn icon_sample(nx: f32, ny: f32, teal: [u8; 3]) -> [f32; 4] {
+    // Rounded-square mask.
+    let q = 0.82f32;
+    let r = 0.22f32;
+    let dx = (nx.abs() - (q - r)).max(0.0);
+    let dy = (ny.abs() - (q - r)).max(0.0);
+    let inside = dx * dx + dy * dy <= r * r && nx.abs() <= q && ny.abs() <= q;
+    if !inside {
+        return [0.0, 0.0, 0.0, 0.0];
+    }
+    let shade = 1.0 - 0.10 * ((ny + 0.8) / 1.6).clamp(0.0, 1.0);
+    let bg = [
+        teal[0] as f32 * shade,
+        ((teal[1] as f32 + 12.0) * shade).min(255.0),
+        ((teal[2] as f32 + 12.0) * shade).min(255.0),
+    ];
+    let mark = if in_duino_mark(nx, ny) { 1.0 } else { 0.0 };
+    [
+        bg[0] * (1.0 - mark) + 255.0 * mark,
+        bg[1] * (1.0 - mark) + 255.0 * mark,
+        bg[2] * (1.0 - mark) + 255.0 * mark,
+        255.0,
+    ]
+}
+
+fn dist_to_segment(x: f32, y: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
+    let vx = bx - ax;
+    let vy = by - ay;
+    let wx = x - ax;
+    let wy = y - ay;
+    let len2 = vx * vx + vy * vy;
+    let t = if len2 > 0.0 {
+        ((wx * vx + wy * vy) / len2).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let cx = ax + vx * t - x;
+    let cy = ay + vy * t - y;
+    (cx * cx + cy * cy).sqrt()
+}
+
+fn in_triangle(px: f32, py: f32, a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> bool {
+    let d1 = (px - b.0) * (a.1 - b.1) - (a.0 - b.0) * (py - b.1);
+    let d2 = (px - c.0) * (b.1 - c.1) - (b.0 - c.0) * (py - c.1);
+    let d3 = (px - a.0) * (c.1 - a.1) - (c.0 - a.0) * (py - a.1);
+    let neg = d1 < 0.0 || d2 < 0.0 || d3 < 0.0;
+    let pos = d1 > 0.0 || d2 > 0.0 || d3 > 0.0;
+    !(neg && pos)
+}
+
+fn in_duino_mark(x: f32, y: f32) -> bool {
+    let stem_x = -0.15f32;
+    let half = 0.085f32;
+    // "D" stem (capsule around a vertical segment).
+    if dist_to_segment(x, y, stem_x, -0.27, stem_x, 0.27) <= half {
+        return true;
+    }
+    // "D" bowl: right half of a ring centred on the stem.
+    let cx = x - stem_x;
+    if cx >= 0.0 {
+        let radius = 0.34f32;
+        let dist = (cx * cx + y * y).sqrt();
+        if (dist - radius).abs() <= half {
+            return true;
+        }
+    }
+    // Forward play triangle inside the bowl.
+    in_triangle(x, y, (-0.07, -0.105), (-0.07, 0.105), (0.06, 0.0))
 }

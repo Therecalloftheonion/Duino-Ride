@@ -4,19 +4,19 @@
 use super::icons::{paint_icon, Icon};
 use super::theme::{font, semibold};
 use super::widgets::pill;
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use eframe::egui::{
     pos2, vec2, Align, CentralPanel, Color32, CornerRadius, Frame, Id, Layout, Margin, Panel, Rect,
     RichText, Sense, Stroke, StrokeKind, Ui,
 };
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     pub fn render_ui(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         let pal = self.palette.clone();
 
         // ---- Top: menu bar ------------------------------------------------
-        Panel::top("arduino-ride-menubar")
+        Panel::top("duino-ride-menubar")
             .exact_size(30.0)
             .show_separator_line(false)
             .frame(
@@ -29,7 +29,7 @@ impl ArduinoRideApp {
             });
 
         // ---- Top: toolbar --------------------------------------------------
-        Panel::top("arduino-ride-toolbar")
+        Panel::top("duino-ride-toolbar")
             .exact_size(54.0)
             .show_separator_line(false)
             .frame(Frame::NONE.fill(pal.toolbar_bg))
@@ -38,7 +38,7 @@ impl ArduinoRideApp {
             });
 
         // ---- Bottom: status bar -------------------------------------------
-        Panel::bottom("arduino-ride-statusbar")
+        Panel::bottom("duino-ride-statusbar")
             .exact_size(26.0)
             .show_separator_line(false)
             .frame(Frame::NONE.fill(pal.status_bg))
@@ -47,7 +47,7 @@ impl ArduinoRideApp {
             });
 
         // ---- Left: activity bar --------------------------------------------
-        Panel::left("arduino-ride-activitybar")
+        Panel::left("duino-ride-activitybar")
             .exact_size(48.0)
             .resizable(false)
             .show_separator_line(false)
@@ -58,7 +58,7 @@ impl ArduinoRideApp {
 
         // ---- Left: sidebar --------------------------------------------------
         if self.sidebar_open {
-            Panel::left("arduino-ride-sidebar")
+            Panel::left("duino-ride-sidebar")
                 .resizable(true)
                 .default_size(self.settings.sidebar_width.clamp(230.0, 640.0))
                 .size_range(230.0..=640.0)
@@ -71,7 +71,7 @@ impl ArduinoRideApp {
 
         // ---- Bottom: output / serial dock ------------------------------------
         if self.output.visible {
-            Panel::bottom("arduino-ride-bottomdock")
+            Panel::bottom("duino-ride-bottomdock")
                 .resizable(true)
                 .default_size(self.settings.bottom_panel_height.clamp(140.0, 600.0))
                 .size_range(140.0..=600.0)
@@ -97,7 +97,7 @@ impl ArduinoRideApp {
         if self.sidebar_open {
             let id = ui
                 .scope_id()
-                .with_salt(eframe::egui::IdSalt::new("arduino-ride-sidebar"));
+                .with_salt(eframe::egui::IdSalt::new("duino-ride-sidebar"));
             if let Some(state) = eframe::egui::PanelState::load(&ctx, id) {
                 self.settings.sidebar_width = state.size().x.clamp(230.0, 640.0);
             }
@@ -105,7 +105,7 @@ impl ArduinoRideApp {
         if self.output.visible {
             let id = ui
                 .scope_id()
-                .with_salt(eframe::egui::IdSalt::new("arduino-ride-bottomdock"));
+                .with_salt(eframe::egui::IdSalt::new("duino-ride-bottomdock"));
             if let Some(state) = eframe::egui::PanelState::load(&ctx, id) {
                 self.settings.bottom_panel_height = state.size().y.clamp(140.0, 600.0);
             }
@@ -201,7 +201,7 @@ impl ArduinoRideApp {
                 }
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("Arduino Ride")
+                    RichText::new("Duino Ride")
                         .font(font(12.0))
                         .color(pal.status_fg.gamma_multiply(0.85)),
                 );

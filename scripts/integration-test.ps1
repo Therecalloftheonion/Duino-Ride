@@ -2,7 +2,7 @@
 # configuration (downloads the CLI and the arduino:avr core on first run).
 param(
     [string]$Version = '1.6.0',
-    [string]$WorkDir = (Join-Path $env:TEMP 'arduino-ride-integration'),
+    [string]$WorkDir = (Join-Path $env:TEMP 'duino-ride-integration'),
     [string]$CargoToolchain = ''
 )
 
@@ -67,8 +67,8 @@ foreach ($lib in $testLibs) {
     }
 }
 
-$env:ARDUINO_RIDE_TEST_CLI = $cli
-$env:ARDUINO_RIDE_TEST_CONFIG_DIR = $cfgDir
+$env:DUINO_RIDE_TEST_CLI = $cli
+$env:DUINO_RIDE_TEST_CONFIG_DIR = $cfgDir
 
 Push-Location $root
 try {

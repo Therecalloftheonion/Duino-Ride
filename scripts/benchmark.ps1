@@ -1,4 +1,4 @@
-# Startup / idle-memory / idle-CPU benchmark: Arduino Ride vs official Arduino IDE 2.x.
+# Startup / idle-memory / idle-CPU benchmark: Duino Ride vs official Arduino IDE 2.x.
 #
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File scripts/benchmark.ps1
@@ -15,12 +15,12 @@ param(
     [int]$CpuSampleSeconds = 5,
     [string]$OurExe = '',
     [string]$ArduinoIdeExe = '',
-    [string]$WorkDir = (Join-Path $env:TEMP 'arduino-ride-benchmark')
+    [string]$WorkDir = (Join-Path $env:TEMP 'duino-ride-benchmark')
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-if (-not $OurExe) { $OurExe = Join-Path $root 'target\release\arduino-ride.exe' }
+if (-not $OurExe) { $OurExe = Join-Path $root 'target\release\duino-ride.exe' }
 if (-not (Test-Path $OurExe)) { throw "Release binary not found at $OurExe. Build it first: cargo build --release" }
 
 $bundledCli = Join-Path $root 'tools\arduino-cli\arduino-cli.exe'
@@ -103,12 +103,12 @@ $settings = @{
     editor_font_size   = 14.0
 } | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $rideConfig 'settings.json'), $settings, [Text.UTF8Encoding]::new($false))
-$env:ARDUINO_RIDE_CONFIG_DIR = $rideConfig
-$env:ARDUINO_RIDE_HIDE_SHOT_TOAST = '1'
-if (Test-Path $bundledCli) { $env:ARDUINO_CLI_PATH = $bundledCli } else { Remove-Item Env:ARDUINO_CLI_PATH -ErrorAction SilentlyContinue }
-Remove-Item Env:ARDUINO_RIDE_SCREENSHOT_ON_START -ErrorAction SilentlyContinue
-Remove-Item Env:ARDUINO_RIDE_DEMO_SERIAL -ErrorAction SilentlyContinue
-Remove-Item Env:ARDUINO_RIDE_CLI_CONFIG -ErrorAction SilentlyContinue
+$env:DUINO_RIDE_CONFIG_DIR = $rideConfig
+$env:DUINO_RIDE_HIDE_SHOT_TOAST = '1'
+if (Test-Path $bundledCli) { $env:DUINO_CLI_PATH = $bundledCli } else { Remove-Item Env:DUINO_CLI_PATH -ErrorAction SilentlyContinue }
+Remove-Item Env:DUINO_RIDE_SCREENSHOT_ON_START -ErrorAction SilentlyContinue
+Remove-Item Env:DUINO_RIDE_DEMO_SERIAL -ErrorAction SilentlyContinue
+Remove-Item Env:DUINO_RIDE_CLI_CONFIG -ErrorAction SilentlyContinue
 
 $upstreamData = Join-Path $WorkDir 'upstream-user-data'
 
@@ -137,7 +137,7 @@ function Measure-Launch {
         if ($title) {
             if (-not $firstTitle) { $firstTitle = $sw.Elapsed.TotalSeconds }
             if ($Kind -eq 'ride') {
-                if ($title -match '\| Arduino Ride') { $ready = $sw.Elapsed.TotalSeconds; $readyTitle = $title; break }
+                if ($title -match '\| Duino Ride') { $ready = $sw.Elapsed.TotalSeconds; $readyTitle = $title; break }
             } else {
                 if ($title -match 'Arduino IDE 2\.') { $ready = $sw.Elapsed.TotalSeconds; $readyTitle = $title; break }
             }
@@ -214,16 +214,16 @@ $summary = [ordered]@{
         memoryGB = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
     }
     sizes = [ordered]@{
-        arduinoRideExeMB = $rideSizeMB
+        duinoRideExeMB = $rideSizeMB
         bundledCliMB = $cliSizeMB
-        arduinoRideWithCliMB = [math]::Round($rideSizeMB + $cliSizeMB, 1)
+        duinoRideWithCliMB = [math]::Round($rideSizeMB + $cliSizeMB, 1)
         upstreamFolderMB = $ideFolderMB
         upstreamVersion = $ideVersion
     }
     runs = $Runs
     idleSeconds = $IdleSeconds
     cpuSampleSeconds = $CpuSampleSeconds
-    arduinoRide = [ordered]@{
+    duinoRide = [ordered]@{
         startupFirstWindowSec = [ordered]@{ samples = @($rideSamples.firstWindowSec); median = (Get-Median @($rideSamples.firstWindowSec)) }
         startupReadySec = [ordered]@{ samples = @($rideSamples.readySec); median = (Get-Median @($rideSamples.readySec)) }
         privateMB = [ordered]@{ samples = @($rideSamples.privateMB); median = (Get-Median @($rideSamples.privateMB)) }
@@ -248,10 +248,10 @@ $jsonPath = Join-Path $root 'benchmark-results.json'
 # ---- Report -----------------------------------------------------------------------
 Write-Host ''
 Write-Host "Environment: $($summary.host.cpu) / $($summary.host.logicalCores) logical cores / $($summary.host.memoryGB) GB RAM / $($summary.host.os)"
-Write-Host "Sizes: Arduino Ride exe $rideSizeMB MB (+ bundled CLI $cliSizeMB MB = $($summary.sizes.arduinoRideWithCliMB) MB); upstream extracted folder $ideFolderMB MB"
+Write-Host "Sizes: Duino Ride exe $rideSizeMB MB (+ bundled CLI $cliSizeMB MB = $($summary.sizes.duinoRideWithCliMB) MB); upstream extracted folder $ideFolderMB MB"
 $rows = @()
 foreach ($s in $rideSamples) {
-    $rows += [pscustomobject]@{ App = 'Arduino Ride'; FirstWindowSec = $s.firstWindowSec; ReadySec = $s.readySec; PrivateMB = $s.privateMB; WorkingSetMB = $s.workingSetMB; Processes = $s.processCount; IdleCpuMsPerSec = $s.idleCpuMsPerSec }
+    $rows += [pscustomobject]@{ App = 'Duino Ride'; FirstWindowSec = $s.firstWindowSec; ReadySec = $s.readySec; PrivateMB = $s.privateMB; WorkingSetMB = $s.workingSetMB; Processes = $s.processCount; IdleCpuMsPerSec = $s.idleCpuMsPerSec }
 }
 foreach ($s in $ideSamples) {
     $rows += [pscustomobject]@{ App = 'Arduino IDE 2.x'; FirstWindowSec = $s.firstWindowSec; ReadySec = $s.readySec; PrivateMB = $s.privateMB; WorkingSetMB = $s.workingSetMB; Processes = $s.processCount; IdleCpuMsPerSec = $s.idleCpuMsPerSec }
@@ -259,11 +259,11 @@ foreach ($s in $ideSamples) {
 $rows | Format-Table -AutoSize
 Write-Host ''
 $report = @(
-    [pscustomobject]@{ Metric = 'Startup to ready title (s, median)'; 'Arduino Ride' = $summary.arduinoRide.startupReadySec.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.startupReadySec.median } else { 'n/a' } },
-    [pscustomobject]@{ Metric = 'Private memory MB (median)'; 'Arduino Ride' = $summary.arduinoRide.privateMB.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.privateMB.median } else { 'n/a' } },
-    [pscustomobject]@{ Metric = 'Working set MB (median)'; 'Arduino Ride' = $summary.arduinoRide.workingSetMB.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.workingSetMB.median } else { 'n/a' } },
-    [pscustomobject]@{ Metric = 'Processes (median)'; 'Arduino Ride' = $summary.arduinoRide.processCount; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.processCount } else { 'n/a' } },
-    [pscustomobject]@{ Metric = 'Idle CPU ms per second (median)'; 'Arduino Ride' = $summary.arduinoRide.idleCpuMsPerSec.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.idleCpuMsPerSec.median } else { 'n/a' } }
+    [pscustomobject]@{ Metric = 'Startup to ready title (s, median)'; 'Duino Ride' = $summary.duinoRide.startupReadySec.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.startupReadySec.median } else { 'n/a' } },
+    [pscustomobject]@{ Metric = 'Private memory MB (median)'; 'Duino Ride' = $summary.duinoRide.privateMB.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.privateMB.median } else { 'n/a' } },
+    [pscustomobject]@{ Metric = 'Working set MB (median)'; 'Duino Ride' = $summary.duinoRide.workingSetMB.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.workingSetMB.median } else { 'n/a' } },
+    [pscustomobject]@{ Metric = 'Processes (median)'; 'Duino Ride' = $summary.duinoRide.processCount; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.processCount } else { 'n/a' } },
+    [pscustomobject]@{ Metric = 'Idle CPU ms per second (median)'; 'Duino Ride' = $summary.duinoRide.idleCpuMsPerSec.median; 'Arduino IDE 2.x' = if ($haveUpstream) { $summary.arduinoIde.idleCpuMsPerSec.median } else { 'n/a' } }
 )
 $report | Format-Table -AutoSize
 Write-Host "Raw JSON: $jsonPath"

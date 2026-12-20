@@ -1,4 +1,4 @@
-//! Small custom-drawn widgets that give Arduino Ride its own polished look.
+//! Small custom-drawn widgets that give Duino Ride its own polished look.
 
 use crate::app::icons::{paint_icon, Icon};
 use crate::app::theme::{font, semibold, Palette};

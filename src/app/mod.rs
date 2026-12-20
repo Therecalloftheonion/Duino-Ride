@@ -1,4 +1,4 @@
-//! Arduino Ride desktop application.
+//! Duino Ride desktop application.
 
 pub mod bottom;
 pub mod controller;
@@ -28,7 +28,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 use theme::Palette;
 
-pub struct ArduinoRideApp {
+pub struct DuinoRideApp {
     pub config_dir: PathBuf,
     pub settings_file: PathBuf,
     pub settings: Settings,
@@ -88,7 +88,7 @@ pub struct ArduinoRideApp {
     pub demo_last_emit: f64,
 }
 
-impl eframe::App for ArduinoRideApp {
+impl eframe::App for DuinoRideApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.on_logic(ctx);
     }

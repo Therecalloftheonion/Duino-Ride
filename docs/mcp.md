@@ -1,6 +1,6 @@
-# Arduino Ride AI Simulator (MCP)
+# Duino Ride AI Simulator (MCP)
 
-`arduino-ride-mcp` is a local **Model Context Protocol** server that lets an AI agent compile a sketch, run the real AVR firmware on a simulated microcontroller, **see what is on the display**, **press buttons / turn potentiometers / type into Serial**, and **observe the outputs** — without any physical board.
+`duino-ride-mcp` is a local **Model Context Protocol** server that lets an AI agent compile a sketch, run the real AVR firmware on a simulated microcontroller, **see what is on the display**, **press buttons / turn potentiometers / type into Serial**, and **observe the outputs** — without any physical board.
 
 It speaks MCP over stdio (JSON-RPC 2.0, newline-delimited or `Content-Length` framed) and works with any MCP-capable client: Claude Desktop, Claude Code, Cursor, Codex, OpenCode, or your own agent.
 
@@ -28,23 +28,23 @@ Tested libraries: **Adafruit SSD1306 2.5.18** + **Adafruit GFX 2.0.1**, **U8g2 2
 
 ## Quick start
 
-1. Install Arduino Ride with **`ArduinoRide-Setup.exe`** (or unzip the portable bundle). The MCP server is installed next to the app and bundled `arduino-cli.exe`:
+1. Install Duino Ride with **`DuinoRide-Setup.exe`** (or unzip the portable bundle). The MCP server is installed next to the app and bundled `arduino-cli.exe`:
 
    ```
-   %LOCALAPPDATA%\Programs\Arduino Ride\arduino-ride-mcp.exe
+   %LOCALAPPDATA%\Programs\Duino Ride\duino-ride-mcp.exe
    ```
 
 2. Print a ready-to-paste MCP client configuration:
 
    ```powershell
-   & "$env:LOCALAPPDATA\Programs\Arduino Ride\arduino-ride-mcp.exe" --print-config
+   & "$env:LOCALAPPDATA\Programs\Duino Ride\duino-ride-mcp.exe" --print-config
    ```
 
    ```json
    {
      "mcpServers": {
-       "arduino-ride": {
-         "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Arduino Ride\\arduino-ride-mcp.exe",
+       "duino-ride": {
+         "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Duino Ride\\duino-ride-mcp.exe",
          "args": []
        }
      }
@@ -57,8 +57,8 @@ Tested libraries: **Adafruit SSD1306 2.5.18** + **Adafruit GFX 2.0.1**, **U8g2 2
    ```json
    {
      "mcpServers": {
-       "arduino-ride": {
-         "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Arduino Ride\\arduino-ride-mcp.exe",
+       "duino-ride": {
+         "command": "C:\\Users\\<you>\\AppData\\Local\\Programs\\Duino Ride\\duino-ride-mcp.exe",
          "args": []
        }
      }
@@ -67,15 +67,15 @@ Tested libraries: **Adafruit SSD1306 2.5.18** + **Adafruit GFX 2.0.1**, **U8g2 2
 
    **Claude Code**:
    ```powershell
-   claude mcp add arduino-ride -- "$env:LOCALAPPDATA\Programs\Arduino Ride\arduino-ride-mcp.exe"
+   claude mcp add duino-ride -- "$env:LOCALAPPDATA\Programs\Duino Ride\duino-ride-mcp.exe"
    ```
 
    **Cursor** — `%USERPROFILE%\.cursor\mcp.json`: use the same `mcpServers` JSON block.
 
    **Codex CLI** — `%USERPROFILE%\.codex\config.toml`:
    ```toml
-   [mcp_servers.arduino-ride]
-   command = 'C:\Users\<you>\AppData\Local\Programs\Arduino Ride\arduino-ride-mcp.exe'
+   [mcp_servers.duino-ride]
+   command = 'C:\Users\<you>\AppData\Local\Programs\Duino Ride\duino-ride-mcp.exe'
    args = []
    ```
 
@@ -84,9 +84,9 @@ Tested libraries: **Adafruit SSD1306 2.5.18** + **Adafruit GFX 2.0.1**, **U8g2 2
    {
      "$schema": "https://opencode.ai/config.json",
      "mcp": {
-       "arduino-ride": {
+       "duino-ride": {
          "type": "local",
-         "command": ["C:\\Users\\<you>\\AppData\\Local\\Programs\\Arduino Ride\\arduino-ride-mcp.exe"],
+         "command": ["C:\\Users\\<you>\\AppData\\Local\\Programs\\Duino Ride\\duino-ride-mcp.exe"],
          "enabled": true
        }
      }
@@ -101,26 +101,26 @@ Tested libraries: **Adafruit SSD1306 2.5.18** + **Adafruit GFX 2.0.1**, **U8g2 2
 
 ## Using the standalone download
 
-From the GitHub release or portable zip you can run `ArduinoRide-MCP.exe` directly; put `arduino-cli.exe` next to it, pass `--cli <path>`, or set `ARDUINO_CLI_PATH`. The server automatically finds Arduino Ride's settings and managed `arduino-cli.yaml` (so imported libraries, cores, sketchbook and Additional Boards Manager URLs are used). Without an Arduino Ride config it falls back to the normal `arduino-cli` defaults.
+From the GitHub release or portable zip you can run `DuinoRide-MCP.exe` directly; put `arduino-cli.exe` next to it, pass `--cli <path>`, or set `DUINO_CLI_PATH`. The server automatically finds Duino Ride's settings and managed `arduino-cli.yaml` (so imported libraries, cores, sketchbook and Additional Boards Manager URLs are used). Without an existing Duino Ride configuration it falls back to the normal `arduino-cli` defaults.
 
 ```powershell
-ArduinoRide-MCP.exe --help
-ArduinoRide-MCP.exe --version
-ArduinoRide-MCP.exe --print-config --workspace D:\projects\firmware
+DuinoRide-MCP.exe --help
+DuinoRide-MCP.exe --version
+DuinoRide-MCP.exe --print-config --workspace D:\projects\firmware
 ```
 
 ### Options and environment variables
 
 | Option | Environment | Meaning |
 |---|---|---|
-| `--workspace <DIR>` | `ARDUINO_RIDE_MCP_WORKSPACE` | Base folder for relative sketch/firmware/screenshot paths (default: current directory) |
-| `--cli <PATH>` | `ARDUINO_CLI_PATH` | `arduino-cli` executable (default: Arduino Ride setting, then bundled/next-to-exe/PATH search) |
-| `--cli-config-dir <DIR>` | `ARDUINO_RIDE_MCP_CLI_CONFIG_DIR` | Pass `--config-dir` to `arduino-cli` |
-| `--cli-config <FILE>` | `ARDUINO_RIDE_MCP_CLI_CONFIG`, `ARDUINO_RIDE_CLI_CONFIG` | Pass `--config-file` to `arduino-cli` |
-| `--config-dir <DIR>` | `ARDUINO_RIDE_CONFIG_DIR` | Arduino Ride settings/config folder |
+| `--workspace <DIR>` | `DUINO_RIDE_MCP_WORKSPACE` | Base folder for relative sketch/firmware/screenshot paths (default: current directory) |
+| `--cli <PATH>` | `DUINO_CLI_PATH` | `arduino-cli` executable (default: Duino Ride setting, then bundled/next-to-exe/PATH search) |
+| `--cli-config-dir <DIR>` | `DUINO_RIDE_MCP_CLI_CONFIG_DIR` | Pass `--config-dir` to `arduino-cli` |
+| `--cli-config <FILE>` | `DUINO_RIDE_MCP_CLI_CONFIG`, `DUINO_RIDE_CLI_CONFIG` | Pass `--config-file` to `arduino-cli` |
+| `--config-dir <DIR>` | `DUINO_RIDE_CONFIG_DIR` | Duino Ride settings/config folder |
 | `--print-config` | | Print an MCP client `mcpServers` JSON entry and exit |
 
-Precedence for the CLI config: `--cli-config` / env file → `--cli-config-dir` / env dir → Arduino Ride's `settings.json` `cli_config_file` → `<config-dir>/arduino-cli.yaml` → `arduino-cli` defaults.
+Precedence for the CLI config: `--cli-config` / env file → `--cli-config-dir` / env dir → Duino Ride's `settings.json` `cli_config_file` → `<config-dir>/arduino-cli.yaml` → `arduino-cli` defaults.
 
 ## MCP tools
 
@@ -128,8 +128,8 @@ All tool results are JSON text. `sim_screenshot` also returns MCP `image` conten
 
 | Tool | Purpose |
 |---|---|
-| `arduino_ride_info` | Whether `arduino-cli` is available (path/version), active sessions, configured paths, supported boards/displays and limitations |
-| `arduino_compile` | Compile a sketch for an AVR board; returns diagnostics, flash/RAM usage and the `.hex` path |
+| `duino_ride_info` | Whether `arduino-cli` is available (path/version), active sessions, configured paths, supported boards/displays and limitations |
+| `duino_compile` | Compile a sketch for an AVR board; returns diagnostics, flash/RAM usage and the `.hex` path |
 | `sim_start` | Compile a sketch (or load a `.hex`/`.bin`) and start a named simulation session |
 | `sim_run` | Advance simulated time by `ms`, with optional time-scheduled input `events`; returns new Serial output, outputs, inputs and display summaries |
 | `sim_set_pin` | Drive a digital input pin HIGH/LOW (button pressed/released) immediately |
@@ -156,7 +156,7 @@ The `session` argument is optional when exactly one session is active.
 
 - `sketch` may be a sketch folder or an `.ino` file; relative paths resolve from the workspace, current directory, then the sketchbook.
 - `firmware` loads a prebuilt `.ino.hex` / `.bin` instead of compiling (ELF is not supported).
-- `fqbn` accepts a full FQBN or an alias: `uno`, `nano`, `pro`, `mega`, `leonardo`, `micro`. Default: the last board used in Arduino Ride if it is supported, otherwise `arduino:avr:uno`.
+- `fqbn` accepts a full FQBN or an alias: `uno`, `nano`, `pro`, `mega`, `leonardo`, `micro`. Default: the last board used in Duino Ride if it is supported, otherwise `arduino:avr:uno`.
 - `displays` (optional) attaches displays before boot, e.g. `[{"type": "sh1106", "address": "0x3C"}]` or `[{"type": "lcd2004", "address": "0x27"}]`.
 
 If compilation fails, `sim_start` returns `isError: true` with the compiler diagnostics under `compile.diagnostics`.
@@ -245,8 +245,8 @@ These update state immediately and persist across `sim_run` calls and across `si
 ## Example agent workflow
 
 ```text
-1. arduino_ride_info
-2. arduino_compile {sketch, fqbn:"uno"}               (optional compile check)
+1. duino_ride_info
+2. duino_compile {sketch, fqbn:"uno"}               (optional compile check)
 3. sim_start {name:"demo", sketch, fqbn:"uno"}
 4. sim_run {session:"demo", ms:1000}                  -> boots, prints Serial, display detected
 5. sim_screenshot {session:"demo"}                    -> PNG + metadata
@@ -256,7 +256,7 @@ These update state immediately and persist across `sim_run` calls and across `si
 9. sim_stop {session:"demo"}
 ```
 
-A sketch only executes when `sim_run` is called. Firmware is compiled once per `sim_start`/`arduino_compile`; builds are cached under `<Arduino Ride config dir>/sim-build`.
+A sketch only executes when `sim_run` is called. Firmware is compiled once per `sim_start`/`duino_compile`; builds are cached under `<Duino Ride config dir>/sim-build`.
 
 ## Supported hardware
 
@@ -275,8 +275,8 @@ Not simulated: Wi-Fi/Bluetooth/ESP32, hardware debugger, parallel HD44780 wiring
 
 ## How it works
 
-- **CPU/peripherals**: a vendored copy of the pure-Rust [litz-avr 0.17.0](https://crates.io/crates/litz-avr) ATmega328P/2560/32U4/ATtiny85 core (`third_party/litz-avr`, Apache-2.0; see its `NOTICE.md` for local fixes). It models AVR instructions, interrupts, timers/PWM, USART, SPI, TWI (I2C), ADC, EEPROM, watchdog and the 32U4 USB controller. Arduino Ride adds a batched run loop, a full Leonardo/Micro USB CDC fix, and I2C display controllers.
-- **Firmware**: real `.ino.hex` files produced by `arduino-cli compile` using the same AVR core/toolchain as Arduino Ride and the official IDE.
+- **CPU/peripherals**: a vendored copy of the pure-Rust [litz-avr 0.17.0](https://crates.io/crates/litz-avr) ATmega328P/2560/32U4/ATtiny85 core (`third_party/litz-avr`, Apache-2.0; see its `NOTICE.md` for local fixes). It models AVR instructions, interrupts, timers/PWM, USART, SPI, TWI (I2C), ADC, EEPROM, watchdog and the 32U4 USB controller. Duino Ride adds a batched run loop, a full Leonardo/Micro USB CDC fix, and I2C display controllers.
+- **Firmware**: real `.ino.hex` files produced by `arduino-cli compile` using the same AVR core/toolchain as Duino Ride and the official IDE.
 - **Displays**: `src/sim/display/oled.rs` models the SSD1306/SH1106 command state machine and GDDRAM; `lcd.rs` models the HD44780 controller plus PCF8574 backpack, its DDRAM/CGRAM and 5×7 font; frames are encoded as PNG with nearest-neighbour scaling.
 - **MCP**: `src/bin/mcp.rs` + `src/mcp.rs` implement JSON-RPC stdio transport, tool schemas and result formatting; `src/sim/session.rs` manages sessions.
 
@@ -284,17 +284,17 @@ Not simulated: Wi-Fi/Bluetooth/ESP32, hardware debugger, parallel HD44780 wiring
 
 | Symptom | Fix |
 |---|---|
-| `arduino-cli was not found` | Use the installed setup (bundles `arduino-cli.exe`), pass `--cli <path>`, or set `ARDUINO_CLI_PATH` |
+| `arduino-cli was not found` | Use the installed setup (bundles `arduino-cli.exe`), pass `--cli <path>`, or set `DUINO_CLI_PATH` |
 | `Board 'esp32:...' is not supported` | The simulator only runs AVR boards; compile the sketch for an Uno/Nano/Mega/Leonardo to simulate its logic |
-| `No such file or directory` / missing library in compile diagnostics | Install the library into the same CLI environment: Arduino Ride's Library Manager, or `arduino-cli lib install "<name>"` |
+| `No such file or directory` / missing library in compile diagnostics | Install the library into the same CLI environment: Duino Ride's Library Manager, or `arduino-cli lib install "<name>"` |
 | `sim_screenshot` says no display detected | Run the sketch longer, make sure it calls `display.display()` / `u8g2.sendBuffer()` / `lcd.init()`, and check `sim_get_serial`/`sim_get_state`. Use `sim_attach_display` for SH1106 or 20×4 LCDs |
 | Display image is shifted on an SH1106 | Attach it explicitly: `sim_start` `displays: [{"type":"sh1106"}]` or `sim_attach_display` then `sim_reset` |
 | Leonardo/Micro Serial is empty | Wait for enumeration before printing (`while (!Serial) {}`) and run at least a few milliseconds; bytes printed before the USB host enumerates are dropped, as on real hardware |
 | A simulation seems slow | Emulation is ~2–3× faster than real time; long busy-wait `delay()` loops still cost CPU time. Keep `sim_run` calls focused (e.g. 500–2000 ms) |
-| Compile cache is stale | Call `arduino_compile` with `clean: true`, or delete `<config dir>/sim-build` |
+| Compile cache is stale | Call `duino_compile` with `clean: true`, or delete `<config dir>/sim-build` |
 
 ## Security notes
 
 - The MCP server runs locally and only starts child processes (`arduino-cli`, compilers) for sketches the client asks to compile. Sketches are executed inside the emulator, never on real hardware; no serial ports or uploads are touched.
-- Build artifacts go to `<Arduino Ride config dir>/sim-build`. `sim_screenshot.save_path` writes PNG files to the path the client supplies.
+- Build artifacts go to `<Duino Ride config dir>/sim-build`. `sim_screenshot.save_path` writes PNG files to the path the client supplies.
 - Only connect MCP clients you trust; like any coding agent with compiler access, an MCP client can compile the source it is given.

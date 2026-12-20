@@ -4,7 +4,7 @@ use super::icons::{paint_icon, Icon};
 use super::state::*;
 use super::theme::{font, mono, semibold, Palette};
 use super::widgets::{chip, icon_button, icon_text_button, ButtonKind};
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use crate::model::{Diagnostic, Severity};
 use eframe::egui::{
     self, pos2, vec2, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Label, Layout,
@@ -23,7 +23,7 @@ pub const LINE_ENDINGS: [&str; 4] = [
     "Both NL & CR",
 ];
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     pub fn render_bottom(&mut self, ui: &mut Ui) {
         // egui 0.38 shrinks panels to their content unless the content claims
         // the full panel area, so reserve the whole resizable panel here.

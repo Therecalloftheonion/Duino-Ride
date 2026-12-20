@@ -1,6 +1,6 @@
 //! Crisp vector icons painted directly with egui (no icon font required).
 
-use eframe::egui::epaint::{CubicBezierShape, PathStroke};
+use eframe::egui::epaint::PathStroke;
 use eframe::egui::{
     pos2, vec2, Color32, CornerRadius, Painter, Pos2, Rect, Shape, Stroke, StrokeKind,
 };
@@ -8,7 +8,7 @@ use eframe::egui::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
     Logo,
-    ArduinoText,
+    DuinoText,
     Check,
     Upload,
     Bug,
@@ -105,7 +105,7 @@ pub fn paint_icon(painter: &Painter, rect: Rect, icon: Icon, color: Color32, wid
     };
 
     match icon {
-        Icon::Logo | Icon::ArduinoText => paint_arduino_logo(painter, rect, color),
+        Icon::Logo | Icon::DuinoText => paint_duino_logo(painter, rect, color),
         Icon::Check => {
             poly(&[(4.5, 12.5), (9.5, 17.5), (19.5, 6.5)]);
         }
@@ -457,63 +457,46 @@ pub fn paint_icon(painter: &Painter, rect: Rect, icon: Icon, color: Color32, wid
     }
 }
 
-/// The Arduino infinity logo with the plus and minus signs.
-pub fn paint_arduino_logo(painter: &Painter, rect: Rect, color: Color32) {
+/// The Duino Ride mark: a rounded "D" with a forward-pointing play triangle
+/// inside it (ride / run). Drawn with simple strokes so it scales cleanly.
+pub fn paint_duino_logo(painter: &Painter, rect: Rect, color: Color32) {
     let w = rect.width();
     let h = rect.height();
     let s = w.min(h) / 24.0;
     let px = |x: f32, y: f32| pos2(rect.left() + x / 24.0 * w, rect.top() + y / 24.0 * h);
     let stroke = Stroke::new((2.15 * s).max(1.4), color);
-    let path = CubicBezierShape::from_points_stroke(
-        [px(12.0, 12.0), px(8.5, 4.0), px(2.0, 5.2), px(2.0, 12.0)],
-        false,
-        Color32::TRANSPARENT,
-        stroke,
-    );
-    painter.add(path);
-    painter.add(CubicBezierShape::from_points_stroke(
-        [px(2.0, 12.0), px(2.0, 18.8), px(8.5, 20.0), px(12.0, 12.0)],
-        false,
-        Color32::TRANSPARENT,
-        stroke,
-    ));
-    painter.add(CubicBezierShape::from_points_stroke(
-        [px(12.0, 12.0), px(15.5, 4.0), px(22.0, 5.2), px(22.0, 12.0)],
-        false,
-        Color32::TRANSPARENT,
-        stroke,
-    ));
-    painter.add(CubicBezierShape::from_points_stroke(
-        [
-            px(22.0, 12.0),
-            px(22.0, 18.8),
-            px(15.5, 20.0),
-            px(12.0, 12.0),
-        ],
-        false,
-        Color32::TRANSPARENT,
-        stroke,
-    ));
-    // Plus inside the left loop.
-    let plus_stroke = Stroke::new((1.9 * s).max(1.2), color);
-    painter.line_segment([px(5.7, 11.3), px(9.4, 11.3)], plus_stroke);
-    painter.line_segment([px(7.55, 9.5), px(7.55, 13.1)], plus_stroke);
-    // Minus inside the right loop.
-    painter.line_segment([px(14.8, 11.3), px(18.5, 11.3)], plus_stroke);
+
+    // Vertical stem of the "D" with rounded ends.
+    let stem_x = 8.1;
+    painter.line_segment([px(stem_x, 6.6), px(stem_x, 17.4)], stroke);
+    painter.circle_filled(px(stem_x, 6.6), stroke.width * 0.5, color);
+    painter.circle_filled(px(stem_x, 17.4), stroke.width * 0.5, color);
+
+    // Right-hand bowl: a semicircle from the top of the stem to its bottom.
+    let radius = 5.4;
+    let center_y = 12.0;
+    let mut arc: Vec<Pos2> = Vec::with_capacity(33);
+    for i in 0..=32 {
+        let t = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * (i as f32 / 32.0);
+        arc.push(px(stem_x + radius * t.cos(), center_y + radius * t.sin()));
+    }
+    painter.add(Shape::line(arc, PathStroke::from(stroke)));
+
+    // Forward "play" triangle centred inside the bowl.
+    let tri = [
+        px(stem_x + 1.2, 9.4),
+        px(stem_x + 1.2, 14.6),
+        px(stem_x + 5.0, 12.0),
+    ];
+    painter.add(Shape::convex_polygon(tri.to_vec(), color, Stroke::NONE));
 }
 
-/// Draws the "Arduino" logotype next to the infinity mark.
-pub fn paint_arduino_wordmark(painter: &Painter, rect: Rect, color: Color32) {
+/// Draws the "DUINO" logotype next to the Duino Ride mark.
+pub fn paint_duino_wordmark(painter: &Painter, rect: Rect, color: Color32) {
     // The mark occupies the left square; the word sits to its right.
     let mark = Rect::from_min_size(rect.min, vec2(rect.height(), rect.height()));
-    paint_arduino_logo(painter, mark, color);
+    paint_duino_logo(painter, mark, color);
     let font = crate::app::theme::bold(rect.height() * 0.82);
     let pos = pos2(rect.left() + rect.height() * 1.18, rect.center().y);
-    painter.text(
-        pos,
-        eframe::egui::Align2::LEFT_CENTER,
-        "ARDUINO",
-        font,
-        color,
-    );
+    painter.text(pos, eframe::egui::Align2::LEFT_CENTER, "DUINO", font, color);
 }

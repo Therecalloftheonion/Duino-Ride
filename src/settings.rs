@@ -207,23 +207,23 @@ pub fn default_sketchbook_dir() -> PathBuf {
 }
 
 /// Root directory holding settings, CLI config and build artifacts.
-/// Override with `ARDUINO_RIDE_CONFIG_DIR` (used by portable installs/tests).
+/// Override with `DUINO_RIDE_CONFIG_DIR` (used by portable installs/tests).
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("ARDUINO_RIDE_CONFIG_DIR") {
+    if let Ok(dir) = std::env::var("DUINO_RIDE_CONFIG_DIR") {
         if !dir.trim().is_empty() {
             return PathBuf::from(dir);
         }
     }
-    if let Some(dirs) = directories::ProjectDirs::from("cc", "arduino", "ArduinoRide") {
+    if let Some(dirs) = directories::ProjectDirs::from("io", "DuinoRide", "DuinoRide") {
         dirs.config_dir().to_path_buf()
     } else {
-        PathBuf::from(".arduino-ride")
+        PathBuf::from(".duino-ride")
     }
 }
 
 /// Root directory for temporary unsaved sketches.
 pub fn unsaved_sketch_root() -> PathBuf {
-    std::env::temp_dir().join("arduino-ride-unsaved")
+    std::env::temp_dir().join("duino-ride-unsaved")
 }
 
 #[cfg(test)]
@@ -232,7 +232,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "arduino-ride-settings-{tag}-{}-{}",
+            "duino-ride-settings-{tag}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

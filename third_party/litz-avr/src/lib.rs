@@ -1,7 +1,7 @@
 //! Pure-Rust AVR8 interpreter, vendored from [`litz-avr`](https://crates.io/crates/litz-avr) 0.17.0.
 //!
 //! This is the upstream core (`cpu`, `device`, `hex`, `machine`, `peripherals`) with the
-//! optional `litz-board` chip bridge removed, so Arduino Ride can embed the ATmega328P,
+//! optional `litz-board` chip bridge removed, so Duino Ride can embed the ATmega328P,
 //! ATmega2560, ATmega32U4 and ATtiny85 emulator without pulling the whole Litz board stack.
 //! See `LICENSE` (Apache-2.0) and `NOTICE.md` in this directory.
 

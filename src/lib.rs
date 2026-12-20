@@ -1,4 +1,4 @@
-//! Arduino Ride — a native Rust rewrite of the Arduino IDE 2.x.
+//! Duino Ride — a native Rust rewrite of the Arduino IDE 2.x.
 //!
 //! The crate is split into a GUI-independent core (CLI wrapper, sketch
 //! management, preferences, syntax highlighting, formatting) and the `app`

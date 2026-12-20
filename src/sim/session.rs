@@ -1079,7 +1079,7 @@ impl SimManager {
             .config_dir
             .clone()
             .filter(|p| !p.as_os_str().is_empty())
-            .or_else(|| env_nonempty("ARDUINO_RIDE_CONFIG_DIR").map(PathBuf::from))
+            .or_else(|| env_nonempty("DUINO_RIDE_CONFIG_DIR").map(PathBuf::from))
             .unwrap_or_else(settings::config_dir);
         let settings_file = config_dir.join("settings.json");
         let settings = Settings::load_or_default(&settings_file);
@@ -1087,7 +1087,7 @@ impl SimManager {
         let workspace = options
             .workspace
             .clone()
-            .or_else(|| env_nonempty("ARDUINO_RIDE_MCP_WORKSPACE").map(PathBuf::from))
+            .or_else(|| env_nonempty("DUINO_RIDE_MCP_WORKSPACE").map(PathBuf::from))
             .or_else(|| std::env::current_dir().ok());
         let build_root = config_dir.join("sim-build");
 
@@ -1104,14 +1104,14 @@ impl SimManager {
                 None
             }
         } else {
-            let preferred = env_nonempty("ARDUINO_CLI_PATH").or_else(|| {
+            let preferred = env_nonempty("DUINO_CLI_PATH").or_else(|| {
                 let s = settings.cli_path.trim();
                 (!s.is_empty()).then(|| s.to_owned())
             });
             let found = cli::locate_cli(preferred.as_deref()).or_else(extra_locate_cli);
             if found.is_none() {
                 cli_error = Some(
-                    "arduino-cli was not found. Install Arduino Ride (which bundles it), put arduino-cli on PATH, pass --cli <path>, or set ARDUINO_CLI_PATH.".to_owned(),
+                    "arduino-cli was not found. Install Duino Ride (which bundles it), put arduino-cli on PATH, pass --cli <path>, or set DUINO_CLI_PATH.".to_owned(),
                 );
             }
             found
@@ -1121,12 +1121,12 @@ impl SimManager {
         let explicit_config = options
             .cli_config
             .clone()
-            .or_else(|| env_nonempty("ARDUINO_RIDE_MCP_CLI_CONFIG").map(PathBuf::from))
-            .or_else(|| env_nonempty("ARDUINO_RIDE_CLI_CONFIG").map(PathBuf::from));
+            .or_else(|| env_nonempty("DUINO_RIDE_MCP_CLI_CONFIG").map(PathBuf::from))
+            .or_else(|| env_nonempty("DUINO_RIDE_CLI_CONFIG").map(PathBuf::from));
         let explicit_dir = options
             .cli_config_dir
             .clone()
-            .or_else(|| env_nonempty("ARDUINO_RIDE_MCP_CLI_CONFIG_DIR").map(PathBuf::from));
+            .or_else(|| env_nonempty("DUINO_RIDE_MCP_CLI_CONFIG_DIR").map(PathBuf::from));
         let mut cli_config_description = "arduino-cli defaults".to_owned();
         let cli = cli_path.map(|path| {
             let mut c = Cli::new(path);
@@ -1141,11 +1141,11 @@ impl SimManager {
                 let managed = config_dir.join("arduino-cli.yaml");
                 if !settings_cfg.is_empty() && Path::new(settings_cfg).is_file() {
                     c = c.with_config_file(Some(PathBuf::from(settings_cfg)));
-                    cli_config_description = format!("Arduino Ride config file {settings_cfg}");
+                    cli_config_description = format!("Duino Ride config file {settings_cfg}");
                 } else if managed.is_file() {
                     c = c.with_config_file(Some(managed.clone()));
                     cli_config_description =
-                        format!("Arduino Ride config file {}", managed.display());
+                        format!("Duino Ride config file {}", managed.display());
                 }
             }
             c
@@ -1172,7 +1172,7 @@ impl SimManager {
                     .clone()
                     .unwrap_or_else(|| "arduino-cli is not available".to_owned()),
                 json!({
-                    "hint": "The quick setup installs arduino-cli.exe next to Arduino Ride. You can also pass --cli <path>, set ARDUINO_CLI_PATH, or install arduino-cli 1.6+ on PATH."
+                    "hint": "The quick setup installs arduino-cli.exe next to Duino Ride. You can also pass --cli <path>, set DUINO_CLI_PATH, or install arduino-cli 1.6+ on PATH."
                 }),
             )
         })
@@ -1450,7 +1450,7 @@ impl SimManager {
                     let last = self.settings.last_sketch.trim();
                     if last.is_empty() {
                         return Err(SimError::new(
-                            "No sketch given. Pass `sketch` (a sketch folder or .ino path), or `firmware` (a prebuilt .hex/.bin), or open a sketch in Arduino Ride first.",
+                            "No sketch given. Pass `sketch` (a sketch folder or .ino path), or `firmware` (a prebuilt .hex/.bin), or open a sketch in Duino Ride first.",
                         ));
                     }
                     last.to_owned()
@@ -1491,7 +1491,7 @@ impl SimManager {
                 };
                 return Err(SimError::with_data(
                     message,
-                    json!({"compile": summary, "hint": "Fix the sketch errors and call sim_start again; use arduino_compile to iterate on compile errors without creating a session."}),
+                    json!({"compile": summary, "hint": "Fix the sketch errors and call sim_start again; use duino_compile to iterate on compile errors without creating a session."}),
                 ));
             }
             let firmware_path = summary
@@ -1659,7 +1659,7 @@ impl SimManager {
             None => (None, None),
         };
         json!({
-            "server": "arduino-ride-mcp",
+            "server": "duino-ride-mcp",
             "version": env!("CARGO_PKG_VERSION"),
             "transport": "stdio (MCP JSON-RPC 2.0)",
             "arduino_cli": {

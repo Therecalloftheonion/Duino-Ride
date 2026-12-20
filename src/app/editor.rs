@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 pub fn editor_id(path: &Path) -> Id {
-    Id::unique(("arduino-ride-editor", path.to_string_lossy().to_lowercase()))
+    Id::unique(("duino-ride-editor", path.to_string_lossy().to_lowercase()))
 }
 
 pub fn line_height(font_size: f32) -> f32 {

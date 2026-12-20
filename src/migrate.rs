@@ -270,7 +270,7 @@ impl SearchPaths {
         let program_files = nonempty_env("ProgramFiles");
 
         let mut ide_config_dirs = Vec::new();
-        if let Some(dir) = nonempty_env("ARDUINO_IDE_CONFIG_DIR") {
+        if let Some(dir) = nonempty_env("DUINO_IDE_CONFIG_DIR") {
             ide_config_dirs.push(dir);
         } else {
             ide_config_dirs.push(home.join(".arduinoIDE"));
@@ -290,8 +290,8 @@ impl SearchPaths {
             local_appdata,
             program_files,
             ide_config_dirs,
-            original_install_override: nonempty_env("ARDUINO_IDE_INSTALL_DIR"),
-            detect_registry: std::env::var_os("ARDUINO_RIDE_NO_IDE_DETECT").is_none(),
+            original_install_override: nonempty_env("DUINO_IDE_INSTALL_DIR"),
+            detect_registry: std::env::var_os("DUINO_RIDE_NO_IDE_DETECT").is_none(),
         }
     }
 }
@@ -755,7 +755,7 @@ fn extract_ide2_settings(v: &Value, prefs: &mut ImportedPrefs) {
         }
     }
     if let Some(blob) = get("arduino.sketchbook.inoBlueprint").and_then(Value::as_str) {
-        let _ = blob; // No dedicated blueprint setting in Arduino Ride yet.
+        let _ = blob; // No dedicated blueprint setting in Duino Ride yet.
     }
 }
 
@@ -1498,7 +1498,7 @@ mod tests {
 
     fn temp_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "arduino-ride-migrate-{tag}-{}-{}",
+            "duino-ride-migrate-{tag}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)

@@ -7,16 +7,16 @@
                  "memoryGB":  15.7
              },
     "sizes":  {
-                  "arduinoRideExeMB":  12.7,
+                  "duinoRideExeMB":  12.7,
                   "bundledCliMB":  39.7,
-                  "arduinoRideWithCliMB":  52.4,
+                  "duinoRideWithCliMB":  52.4,
                   "upstreamFolderMB":  729.6,
                   "upstreamVersion":  "2.3.11.0"
               },
     "runs":  5,
     "idleSeconds":  12,
     "cpuSampleSeconds":  5,
-    "arduinoRide":  {
+    "duinoRide":  {
                         "startupFirstWindowSec":  {
                                                       "samples":  [
                                                                       0.285,

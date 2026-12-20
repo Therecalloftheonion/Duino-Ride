@@ -3,11 +3,11 @@
 
 use super::bottom::{BAUD_RATES, LINE_ENDINGS};
 use super::controller::apply_details_to_draft;
-use super::icons::{paint_arduino_logo, paint_icon, Icon};
+use super::icons::{paint_duino_logo, paint_icon, Icon};
 use super::state::*;
 use super::theme::{bold, font, semibold, Palette};
 use super::widgets::{icon_button, icon_text_button, ButtonKind, InputKind};
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use crate::migrate::MigrationPlan;
 use crate::model::{Board, BoardsConfig, Port};
 use crate::settings::{Settings, ThemeMode};
@@ -32,7 +32,7 @@ enum DialogResult {
     SkipSetup,
 }
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     pub fn render_dialogs(&mut self, ctx: &egui::Context) {
         let Some(mut dialog) = self.dialog.take() else {
             return;
@@ -40,88 +40,79 @@ impl ArduinoRideApp {
         let pal = self.palette.clone();
         let mut result: Option<DialogResult> = None;
 
-        let modal =
-            Modal::new(Id::unique("arduino-ride-dialog")).show(ctx, |ui| match &mut dialog {
-                Dialog::Preferences {
-                    draft,
-                    urls_text,
-                    error,
-                } => {
-                    if let Some(r) = self.dialog_preferences(ui, &pal, draft, urls_text, error, ctx)
-                    {
-                        result = Some(r);
-                    }
+        let modal = Modal::new(Id::unique("duino-ride-dialog")).show(ctx, |ui| match &mut dialog {
+            Dialog::Preferences {
+                draft,
+                urls_text,
+                error,
+            } => {
+                if let Some(r) = self.dialog_preferences(ui, &pal, draft, urls_text, error, ctx) {
+                    result = Some(r);
                 }
-                Dialog::BoardsConfig {
-                    draft,
-                    details,
-                    loading_details,
-                    error,
-                } => {
-                    if let Some(r) = self.dialog_boards_config(
-                        ui,
-                        &pal,
-                        draft,
-                        details,
-                        loading_details,
-                        error,
-                        ctx,
-                    ) {
-                        result = Some(r);
-                    }
+            }
+            Dialog::BoardsConfig {
+                draft,
+                details,
+                loading_details,
+                error,
+            } => {
+                if let Some(r) =
+                    self.dialog_boards_config(ui, &pal, draft, details, loading_details, error, ctx)
+                {
+                    result = Some(r);
                 }
-                Dialog::About => {
-                    if let Some(r) = self.dialog_about(ui, &pal) {
-                        result = Some(r);
-                    }
+            }
+            Dialog::About => {
+                if let Some(r) = self.dialog_about(ui, &pal) {
+                    result = Some(r);
                 }
-                Dialog::Input {
-                    title,
-                    label,
-                    value,
-                    purpose,
-                    error,
-                    focus,
-                } => {
-                    if let Some(r) =
-                        dialog_input(ui, &pal, title, label, value, purpose, error, focus)
-                    {
-                        result = Some(r);
-                    }
+            }
+            Dialog::Input {
+                title,
+                label,
+                value,
+                purpose,
+                error,
+                focus,
+            } => {
+                if let Some(r) = dialog_input(ui, &pal, title, label, value, purpose, error, focus)
+                {
+                    result = Some(r);
                 }
-                Dialog::Confirm {
-                    title,
-                    message,
-                    confirm_label,
-                    danger,
-                    action,
-                } => {
-                    if let Some(r) =
-                        dialog_confirm(ui, &pal, title, message, confirm_label, *danger, action)
-                    {
-                        result = Some(r);
-                    }
+            }
+            Dialog::Confirm {
+                title,
+                message,
+                confirm_label,
+                danger,
+                action,
+            } => {
+                if let Some(r) =
+                    dialog_confirm(ui, &pal, title, message, confirm_label, *danger, action)
+                {
+                    result = Some(r);
                 }
-                Dialog::Unsaved { .. } => {
-                    let name = self
-                        .sketch
-                        .as_ref()
-                        .map(|s| s.name.clone())
-                        .unwrap_or_else(|| "this sketch".to_owned());
-                    if let Some(r) = dialog_unsaved(ui, &pal, &name) {
-                        result = Some(r);
-                    }
+            }
+            Dialog::Unsaved { .. } => {
+                let name = self
+                    .sketch
+                    .as_ref()
+                    .map(|s| s.name.clone())
+                    .unwrap_or_else(|| "this sketch".to_owned());
+                if let Some(r) = dialog_unsaved(ui, &pal, &name) {
+                    result = Some(r);
                 }
-                Dialog::Setup {
-                    plan,
-                    keep_both,
-                    error,
-                } => {
-                    if let Some(r) = dialog_setup(ui, &pal, plan, keep_both, error) {
-                        result = Some(r);
-                    }
+            }
+            Dialog::Setup {
+                plan,
+                keep_both,
+                error,
+            } => {
+                if let Some(r) = dialog_setup(ui, &pal, plan, keep_both, error) {
+                    result = Some(r);
                 }
-            });
+            }
+        });
 
         let dismissed = modal.should_close() || modal.backdrop_response.clicked();
         let had_result = result.is_some();
@@ -449,8 +440,8 @@ impl ArduinoRideApp {
                 });
 
                 ui.add_space(8.0);
-                // ---------- Arduino CLI --------------------------------------
-                section_title(ui, pal, "Arduino CLI");
+                // ---------- Build toolchain -----------------------------------
+                section_title(ui, pal, "Build Toolchain (arduino-cli)");
                 pref_row(ui, pal, "CLI path", |ui| {
                     ui.horizontal(|ui| {
                         ui.add(
@@ -504,7 +495,7 @@ impl ArduinoRideApp {
                 ui.add_space(8.0);
                 ui.label(
                     RichText::new(
-                        "Arduino CLI uses its own configuration file managed by Arduino Ride. Existing sketches and libraries in your default Arduino folder are reused.",
+                        "The build toolchain uses its own configuration file managed by Duino Ride. Existing sketches and libraries in your default sketchbook folder are reused.",
                     )
                     .font(font(11.5))
                     .color(pal.text_faint),
@@ -1082,9 +1073,9 @@ impl ArduinoRideApp {
         ui.set_width(540.0);
         ui.vertical_centered(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(80.0, 64.0), Sense::hover());
-            paint_arduino_logo(ui.painter(), r.shrink(4.0), pal.accent);
+            paint_duino_logo(ui.painter(), r.shrink(4.0), pal.accent);
             ui.add_space(4.0);
-            ui.label(RichText::new("Arduino Ride").font(bold(24.0)).color(pal.text));
+            ui.label(RichText::new("Duino Ride").font(bold(24.0)).color(pal.text));
             ui.label(
                 RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION")))
                     .font(semibold(13.0))
@@ -1093,7 +1084,7 @@ impl ArduinoRideApp {
             ui.add_space(10.0);
             ui.label(
                 RichText::new(
-                    "A native desktop rewrite of the Arduino IDE 2.x, written from scratch in Rust with egui. It keeps the Arduino IDE workflow and look while compiling and uploading real sketches through arduino-cli.",
+                    "A native desktop IDE for Arduino-compatible boards, written from scratch in Rust with egui. It compiles and uploads real sketches through the standard arduino-cli toolchain and includes an AI MCP hardware simulator.",
                 )
                 .font(font(13.0))
                 .color(pal.text),
@@ -1110,7 +1101,7 @@ impl ArduinoRideApp {
                 about_row(
                     ui,
                     pal,
-                    "Arduino CLI",
+                    "Toolchain CLI",
                     self.cli_version.as_deref().unwrap_or("not connected"),
                 );
                 if let Some(cli) = &self.cli {
@@ -1123,23 +1114,18 @@ impl ArduinoRideApp {
                     &self.cli_config_file.to_string_lossy(),
                 );
                 about_row(ui, pal, "Settings", &self.settings_file.to_string_lossy());
+                about_row(ui, pal, "License", "AGPL-3.0-or-later");
                 about_row(
                     ui,
                     pal,
-                    "License",
-                    "AGPL-3.0-or-later (same as Arduino IDE 2.x)",
-                );
-                about_row(
-                    ui,
-                    pal,
-                    "Upstream project",
-                    "github.com/arduino/arduino-ide",
+                    "Project",
+                    "github.com/Therecalloftheonion/Duino-Ride",
                 );
             });
         ui.add_space(10.0);
         ui.label(
             RichText::new(
-                "Arduino is a trademark of Arduino SA. This project is an independent rewrite and is not affiliated with or endorsed by Arduino SA.",
+                "Duino Ride is an independent project and is not affiliated with or endorsed by Arduino SA. Arduino is a trademark of Arduino SA.",
             )
             .font(font(11.5))
             .color(pal.text_faint),
@@ -1151,14 +1137,14 @@ impl ArduinoRideApp {
                 ui,
                 pal,
                 Icon::External,
-                "Arduino IDE on GitHub",
+                "Duino Ride on GitHub",
                 ButtonKind::Ghost,
                 true,
                 0.0,
             )
             .clicked()
             {
-                let _ = open::that("https://github.com/arduino/arduino-ide");
+                let _ = open::that("https://github.com/Therecalloftheonion/Duino-Ride");
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if icon_text_button(
@@ -1190,7 +1176,7 @@ impl ArduinoRideApp {
         let pal = self.palette.clone();
         let toasts = self.toasts.clone();
         let mut dismiss: Vec<u64> = Vec::new();
-        egui::Area::new(Id::unique("arduino-ride-toasts"))
+        egui::Area::new(Id::unique("duino-ride-toasts"))
             .order(egui::Order::Foreground)
             .anchor(Align2::RIGHT_BOTTOM, vec2(-14.0, -36.0))
             .interactable(true)
@@ -1511,7 +1497,7 @@ fn dialog_setup(
 ) -> Option<DialogResult> {
     ui.set_width(720.0);
     ui.label(
-        RichText::new("Set up Arduino Ride")
+        RichText::new("Set up Duino Ride")
             .font(bold(20.0))
             .color(pal.text),
     );
@@ -1563,7 +1549,7 @@ fn dialog_setup(
                         ui.add_space(3.0);
                         ui.label(
                             RichText::new(
-                                "Arduino Ride will use the default Arduino sketchbook and Arduino CLI directories. If you install or run the original Arduino IDE later, you can import everything from File > Import Settings and Libraries from Arduino IDE...",
+                                "Duino Ride will use the default Arduino sketchbook and Arduino CLI directories. If you install or run the original Arduino IDE later, you can import everything from File > Import Settings and Libraries from Arduino IDE...",
                             )
                             .font(font(12.5))
                             .color(pal.text_muted),
@@ -1716,7 +1702,7 @@ fn dialog_setup(
                     ui.add_space(3.0);
                     ui.label(
                         RichText::new(
-                            "Arduino Ride uses the same folders as the original IDE, so every sketch, library, core and board package stays available with no copying.",
+                            "Duino Ride uses the same folders as the original IDE, so every sketch, library, core and board package stays available with no copying.",
                         )
                         .font(font(11.5))
                         .color(pal.text_muted),
@@ -1743,7 +1729,7 @@ fn dialog_setup(
             Some("Recommended"),
             "Keep both IDEs",
             &[
-                "Both Arduino IDE and Arduino Ride stay installed. They share the same sketchbook, libraries, cores and board packages, so projects work in either app.".to_owned(),
+                "Both Arduino IDE and Duino Ride stay installed. They share the same sketchbook, libraries, cores and board packages, so projects work in either app.".to_owned(),
             ],
         );
         ui.add_space(5.0);

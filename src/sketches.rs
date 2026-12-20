@@ -722,9 +722,9 @@ pub fn examples_from_dir_container(name: &str, container: &Path) -> ExampleGroup
     scan_examples_root(name, container)
 }
 
-/// Built-in examples shipped with Arduino Ride.
+/// Built-in examples shipped with Duino Ride.
 pub fn builtin_examples_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("ARDUINO_RIDE_EXAMPLES_DIR") {
+    if let Ok(dir) = std::env::var("DUINO_RIDE_EXAMPLES_DIR") {
         let p = PathBuf::from(dir);
         if p.is_dir() {
             return Some(p);
@@ -735,7 +735,7 @@ pub fn builtin_examples_dir() -> Option<PathBuf> {
         if let Some(dir) = exe.parent() {
             // Packaged layout: resources/examples next to the binary.
             candidates.push(dir.join("resources").join("examples"));
-            // Development layout: <repo>/target/<profile>/arduino-ride(.exe).
+            // Development layout: <repo>/target/<profile>/duino-ride(.exe).
             if let Some(root) = dir.parent().and_then(|p| p.parent()) {
                 candidates.push(root.join("examples"));
             }
@@ -779,7 +779,7 @@ mod tests {
 
     fn temp_root(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "arduino-ride-sketches-{tag}-{}-{}",
+            "duino-ride-sketches-{tag}-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)

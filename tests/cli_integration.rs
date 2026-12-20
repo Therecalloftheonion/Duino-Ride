@@ -1,18 +1,18 @@
 //! Integration tests that run against a real `arduino-cli`.
 //!
-//! They are skipped unless `ARDUINO_RIDE_TEST_CLI` and `ARDUINO_RIDE_TEST_CONFIG_DIR`
+//! They are skipped unless `DUINO_RIDE_TEST_CLI` and `DUINO_RIDE_TEST_CONFIG_DIR`
 //! are set. `scripts/integration-test.ps1` prepares an isolated CLI config,
 //! installs the `arduino:avr` core and runs this file.
 
-use arduino_ride::cli::{parse_compile_output, Cli};
-use arduino_ride::model::*;
-use arduino_ride::sketches::{create_sketch_in, DEFAULT_INO};
+use duino_ride::cli::{parse_compile_output, Cli};
+use duino_ride::model::*;
+use duino_ride::sketches::{create_sketch_in, DEFAULT_INO};
 use std::fs;
 use std::path::PathBuf;
 
 fn test_cli() -> Option<Cli> {
-    let cli_path = std::env::var("ARDUINO_RIDE_TEST_CLI").ok()?;
-    let config_dir = std::env::var("ARDUINO_RIDE_TEST_CONFIG_DIR").ok()?;
+    let cli_path = std::env::var("DUINO_RIDE_TEST_CLI").ok()?;
+    let config_dir = std::env::var("DUINO_RIDE_TEST_CONFIG_DIR").ok()?;
     if !PathBuf::from(&cli_path).is_file() {
         return None;
     }
@@ -21,7 +21,7 @@ fn test_cli() -> Option<Cli> {
 
 fn scratch(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!(
-        "arduino-ride-it-{tag}-{}-{}",
+        "duino-ride-it-{tag}-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -35,7 +35,7 @@ fn scratch(tag: &str) -> PathBuf {
 #[test]
 fn real_cli_version_and_boards() {
     let Some(cli) = test_cli() else {
-        eprintln!("skipping: set ARDUINO_RIDE_TEST_CLI and ARDUINO_RIDE_TEST_CONFIG_DIR");
+        eprintln!("skipping: set DUINO_RIDE_TEST_CLI and DUINO_RIDE_TEST_CONFIG_DIR");
         return;
     };
     let version = cli.version().expect("version");

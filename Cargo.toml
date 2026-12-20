@@ -1,27 +1,27 @@
 [package]
-name = "arduino-ride"
-version = "0.3.0"
+name = "duino-ride"
+version = "0.4.0"
 edition = "2021"
 rust-version = "1.95"
-description = "Arduino Ride - a native Rust rewrite of the Arduino IDE 2.x"
+description = "Duino Ride - a native Rust IDE for Arduino-compatible boards with an AI hardware simulator MCP server"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/arduino/arduino-ide"
-default-run = "arduino-ride"
+repository = "https://github.com/Therecalloftheonion/Duino-Ride"
+default-run = "duino-ride"
 
 [lib]
-name = "arduino_ride"
+name = "duino_ride"
 path = "src/lib.rs"
 
 [[bin]]
-name = "arduino-ride"
+name = "duino-ride"
 path = "src/main.rs"
 
 [[bin]]
-name = "arduino-ride-setup"
+name = "duino-ride-setup"
 path = "src/bin/setup.rs"
 
 [[bin]]
-name = "arduino-ride-mcp"
+name = "duino-ride-mcp"
 path = "src/bin/mcp.rs"
 
 [dependencies]

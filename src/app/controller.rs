@@ -4,7 +4,7 @@
 use super::editor;
 use super::state::*;
 use super::theme::Palette;
-use super::ArduinoRideApp;
+use super::DuinoRideApp;
 use crate::cli::{self, Cli, TextOutput};
 use crate::examples::{self, ExamplesCatalog};
 use crate::migrate;
@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 const OPEN_FILE_LIMIT: u64 = 4 * 1024 * 1024;
 
-impl ArduinoRideApp {
+impl DuinoRideApp {
     // ==================================================================
     // Construction & startup
     // ==================================================================
@@ -49,7 +49,7 @@ impl ArduinoRideApp {
         let unsaved_root = settings::unsaved_sketch_root();
         let _ = fs::create_dir_all(&unsaved_root);
 
-        let external_cli_config = std::env::var("ARDUINO_RIDE_CLI_CONFIG")
+        let external_cli_config = std::env::var("DUINO_RIDE_CLI_CONFIG")
             .ok()
             .map(|s| s.trim().to_owned())
             .filter(|s| !s.is_empty());
@@ -177,7 +177,7 @@ impl ArduinoRideApp {
             has_unsaved_choice: false,
             screenshot_counter: 0,
             startup_screenshot_requested: false,
-            demo_serial: std::env::var_os("ARDUINO_RIDE_DEMO_SERIAL").is_some(),
+            demo_serial: std::env::var_os("DUINO_RIDE_DEMO_SERIAL").is_some(),
             demo_last_emit: 0.0,
         };
         let _ = &mut settings;
@@ -463,9 +463,9 @@ impl ArduinoRideApp {
                 } else {
                     ""
                 };
-                format!("{}{} | Arduino Ride", s.name, dirty)
+                format!("{}{} | Duino Ride", s.name, dirty)
             }
-            None => "Arduino Ride".to_owned(),
+            None => "Duino Ride".to_owned(),
         };
         if title != self.window_title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
@@ -479,11 +479,11 @@ impl ArduinoRideApp {
     }
 
     /// F12 saves a screenshot into `<config>/screenshots/`. Setting
-    /// `ARDUINO_RIDE_SCREENSHOT_ON_START` to a file path captures the first
+    /// `DUINO_RIDE_SCREENSHOT_ON_START` to a file path captures the first
     /// frame automatically and exits (useful for smoke tests and docs).
     fn auto_screenshot(&mut self, ctx: &egui::Context) {
         if !self.startup_screenshot_requested {
-            if let Ok(path) = std::env::var("ARDUINO_RIDE_SCREENSHOT_ON_START") {
+            if let Ok(path) = std::env::var("DUINO_RIDE_SCREENSHOT_ON_START") {
                 let path = path.trim().to_owned();
                 if !path.is_empty() && self.now > 1.2 {
                     self.startup_screenshot_requested = true;
@@ -510,7 +510,7 @@ impl ArduinoRideApp {
                     eprintln!("screenshot saved: {}", out.display());
                 }
             });
-            if std::env::var_os("ARDUINO_RIDE_HIDE_SHOT_TOAST").is_none() {
+            if std::env::var_os("DUINO_RIDE_HIDE_SHOT_TOAST").is_none() {
                 self.notify_info(
                     "Screenshot saved",
                     Some(path.to_string_lossy().into_owned()),
@@ -1379,7 +1379,7 @@ impl ArduinoRideApp {
             .set_title("Save Sketch As")
             .set_directory(&default_dir)
             .set_file_name(&file_name)
-            .add_filter("Arduino sketch", &["ino"])
+            .add_filter("Sketch", &["ino"])
             .save_file();
         let Some(mut dest) = picked else {
             return false;
@@ -1637,7 +1637,7 @@ impl ArduinoRideApp {
         }
         let Some(cli) = self.cli.clone() else {
             self.notify_error(
-                "Arduino CLI is not available",
+                "arduino-cli is not available",
                 Some(self.cli_missing_message()),
             );
             return None;
@@ -2051,7 +2051,7 @@ impl ArduinoRideApp {
         };
         let Some(cli) = self.cli.clone() else {
             self.notify_error(
-                "Arduino CLI is not available",
+                "arduino-cli is not available",
                 Some(self.cli_missing_message()),
             );
             return;
@@ -2392,7 +2392,7 @@ impl ArduinoRideApp {
     pub fn burn_bootloader(&mut self, ctx: &Context) {
         let Some(cli) = self.cli.clone() else {
             self.notify_error(
-                "Arduino CLI is not available",
+                "arduino-cli is not available",
                 Some(self.cli_missing_message()),
             );
             return;
@@ -2444,7 +2444,7 @@ impl ArduinoRideApp {
     ) {
         let Some(cli) = self.cli.clone() else {
             self.notify_error(
-                "Arduino CLI is not available",
+                "arduino-cli is not available",
                 Some(self.cli_missing_message()),
             );
             return;
@@ -3067,7 +3067,7 @@ impl ArduinoRideApp {
         let picked = rfd::FileDialog::new()
             .set_title("Open Sketch")
             .set_directory(&start_dir)
-            .add_filter("Arduino sketch", &["ino", "pde"])
+            .add_filter("Sketch", &["ino", "pde"])
             .pick_file();
         let Some(path) = picked else {
             return;
